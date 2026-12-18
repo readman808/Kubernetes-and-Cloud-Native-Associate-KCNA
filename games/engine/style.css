@@ -208,3 +208,14 @@ button { font: inherit; color: inherit; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Build It */
+.flow { display: flex; flex-direction: column; gap: 6px; }
+.arrow { text-align: center; color: var(--mute); font: 600 1rem var(--mono); line-height: 1; }
+.slot { background: var(--bg2); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+.slot-label { font: 600 .8rem var(--mono); color: var(--accent); text-transform: uppercase; letter-spacing: .08em; }
+.slot-why { font-size: .9rem; color: var(--mute); }
+.slot-why b.g { color: var(--ok); } .slot-why b.r { color: var(--bad); }
+.chip.right { background: rgba(79, 209, 139, .18); border-color: var(--ok); color: var(--text); }
+.chip.wrong { background: rgba(255, 111, 111, .15); border-color: var(--bad); color: var(--text); }
+.chip:disabled { cursor: default; }

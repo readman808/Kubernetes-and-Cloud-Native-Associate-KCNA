@@ -17,7 +17,9 @@ window.CONTENT = {
     title: 'Linux Essentials Arcade',
     short: 'LE-010-160',
     bankUrl: 'content/bank.json',
-    storageKey: 'lea.v1'
+    storageKey: 'lea.v1',
+    brand: ['Linux Essentials', 'Arcade'],
+    games: ['lab', 'quest', 'blitz', 'match', 'tree']
   },
 
   topics: [

@@ -1,0 +1,3 @@
+games/aws-ccp/content/bank.json
+games/aws-ccp/*.html
+!games/aws-ccp/index.html

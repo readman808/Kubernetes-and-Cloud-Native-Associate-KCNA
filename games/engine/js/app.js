@@ -1,8 +1,11 @@
-/* Linux Essentials Arcade: hub, progress, and the five game modes.
- * Reads window.CONTENT (see content/*.js) and window.Shell (js/shell.js). */
+/* Exam arcade engine: hub, progress, and the game modes.
+ * Reads window.CONTENT (a content pack, see games/<exam>/content/pack.js).
+ * window.Shell (shell.js) is needed only by packs that include Terminal Lab missions. */
 (function () {
   'use strict';
   var C = window.CONTENT, TOPICS = C.topics, view = document.getElementById('view');
+  ['typed', 'tf', 'pairs', 'tree', 'missions', 'scenarios', 'sorters', 'builds'].forEach(function (k) { C[k] = C[k] || []; });
+  C.meta.games = C.meta.games || ['lab', 'quest', 'blitz', 'match', 'tree'];
   var KEY = C.meta.storageKey;
   var BANK = { mc: [], tf: [] }, bankError = false;
   var cleanup = function () {};
@@ -75,7 +78,9 @@
   }
 
   /* ---------- routing ---------- */
-  var ROUTES = { home: home, quest: questStart, lab: labList, match: matchStart, blitz: blitzStart, tree: treeStart };
+  var ALL = { lab: labList, quest: questStart, blitz: blitzStart, match: matchStart, tree: treeStart, scenario: scenarioStart, sorter: sorterStart, build: buildStart };
+  var ROUTES = { home: home };
+  C.meta.games.forEach(function (g) { ROUTES[g] = ALL[g]; });
   function route() {
     cleanup(); cleanup = function () {};
     var r = (location.hash || '#home').slice(1);
@@ -92,8 +97,13 @@
     quest: { cmd: 'quest(1)', title: 'Quiz Quest', blurb: 'Ten questions, three lives, streak bonuses. Single answer, select-all and type-it questions like the real exam.', tag: function () { return (BANK.mc.length + C.typed.length) + ' questions'; } },
     blitz: { cmd: 'blitz(1)', title: 'True/False Blitz', blurb: 'Sixty seconds on the clock. Right answers build a streak, wrong ones cost five seconds.', tag: function () { return (BANK.tf.length + C.tf.length) + ' statements'; } },
     match: { cmd: 'match(1)', title: 'Match Rush', blurb: 'Pair each command or term with what it does. Three rounds against the clock.', tag: function () { return C.pairs.length + ' pairs'; } },
-    tree: { cmd: 'tree(1)', title: 'Tree Hunt', blurb: 'Which directory holds it? Fifteen seconds a question to learn the filesystem layout.', tag: function () { return C.tree.length + ' places'; } }
+    tree: { cmd: 'tree(1)', title: 'Tree Hunt', blurb: 'Which directory holds it? Fifteen seconds a question to learn the filesystem layout.', tag: function () { return C.tree.length + ' places'; } },
+    scenario: { cmd: 'scenario(1)', title: 'Pick the Service', blurb: 'A short real-world situation and four possible answers. Choose what fits before the timer runs out.', tag: function () { return C.scenarios.length + ' scenarios'; } },
+    sorter: { cmd: 'sort(1)', title: 'Sorter', blurb: 'Drop each item into the right bucket, fast. Builds the instant recognition the exam rewards.', tag: function () { return sorterItems().length + ' items'; } },
+    build: { cmd: 'build(1)', title: 'Build It', blurb: 'Design a small architecture by choosing the right service for every layer, then see what each choice gets right.', tag: function () { return C.builds.length + ' designs'; } }
   };
+  Object.keys(C.meta.gameText || {}).forEach(function (k) { if (GAMES[k]) Object.assign(GAMES[k], C.meta.gameText[k]); });
+  var NUM = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'];
 
   /* ---------- hub ---------- */
   function home() {
@@ -104,7 +114,7 @@
         el('div', { class: 'meter', role: 'img', 'aria-label': t.name + ' readiness ' + (r == null ? 'not enough data' : r + ' percent') }, el('i', { class: r == null ? '' : r >= 80 ? 'ok' : r >= 60 ? 'mid' : 'low', style: 'width:' + (r == null ? 0 : r) + '%' })),
         el('div', { class: 'ready-val' }, r == null ? 'no data' : r + '%'));
     });
-    var cards = ['lab', 'quest', 'blitz', 'match', 'tree'].map(function (id) {
+    var cards = C.meta.games.map(function (id) {
       var g = GAMES[id];
       return el('a', { class: 'card' + (g.wide ? ' wide' : ''), href: '#' + id },
         el('span', { class: 'cmd' }, g.cmd),
@@ -115,12 +125,12 @@
     view.replaceChildren(
       el('section', { class: 'hero' },
         el('p', { class: 'manhead', 'aria-hidden': 'true' }, el('span', null, 'ARCADE(7)'), el('span', null, C.meta.exam), el('span', null, 'ARCADE(7)')),
-        el('h1', null, 'Drill the exam five different ways'),
-        el('p', { class: 'lede' }, 'Pick whichever game suits your mood. Every answer feeds the readiness bars, so you can see which of the five exam topics still needs work.')),
+        el('h1', null, 'Drill the exam ' + NUM[C.meta.games.length] + ' different ways'),
+        el('p', { class: 'lede' }, 'Pick whichever game suits your mood. Every answer feeds the readiness bars, so you can see which of the ' + NUM[TOPICS.length] + ' exam ' + (C.meta.topicWord || 'topics') + ' still needs work.')),
       el('section', { class: 'panel' },
         el('h2', null, 'Readiness by topic'),
         el('div', { class: 'ready' }, rows),
-        el('p', { class: 'note' }, 'Based on your last 30 answers per topic. A bar appears after five answers. Aim for 80% or more in every topic.')),
+        el('p', { class: 'note' }, 'Based on your last 30 answers per topic. A bar appears after five answers. Aim for 80% or more in every ' + (C.meta.topicWord === 'domains' ? 'domain' : 'topic') + '.')),
       el('section', { class: 'cards', 'aria-label': 'Games' }, cards),
       el('footer', { class: 'foot' },
         el('span', null, 'Progress is saved in this browser only.'),
@@ -402,7 +412,7 @@
           var timeEl = el('span', { class: 'pill clock' }), missEl = el('span', { class: 'pill' }, '0 misses');
           var lc = el('div', { class: 'mcol' }), rc = el('div', { class: 'mcol' });
           var rights = shuffle(pairs);
-          pairs.forEach(function (p, i) { lc.appendChild(mk(p, 'l', true)); });
+          pairs.forEach(function (p, i) { lc.appendChild(mk(p, 'l', C.meta.matchMono !== false)); });
           rights.forEach(function (p) { rc.appendChild(mk(p, 'r', false)); });
           function mk(p, side, mono) {
             var b = el('button', { class: 'mitem' + (mono ? ' mono' : ''), type: 'button', 'data-side': side, 'data-l': p.l }, p.l.length && side === 'l' ? p.l : p.r);
@@ -449,6 +459,103 @@
           timeEl.textContent = '0.0s';
         }
         nextRound();
+      }
+    });
+  }
+
+  /* ---------- Pick the Service (scenarios) ---------- */
+  function scenarioStart() {
+    startScreen('scenario', {
+      unit: 'scenarios', min: 4,
+      rules: ['Ten situations. Choose the answer that fits best.', 'Twenty-five seconds each. Faster answers earn more XP.', 'Keys 1 to 4 pick an answer.'],
+      count: function (t) { return forTopic(C.scenarios, t).length; },
+      begin: function (t) {
+        var items = shuffle(forTopic(C.scenarios, t)).slice(0, 10).map(function (x) { return buildItem({ t: x.t, q: x.q, o: x.a, a: [0], why: x.why, fx: 0 }); });
+        runChoice({ key: 'scenario', items: items, lives: 0, perQ: 25, xp: function (st, left) { return 8 + Math.round(7 * left / 25); } });
+      }
+    });
+  }
+
+  /* ---------- Sorter ---------- */
+  function sorterItems() {
+    var out = [];
+    C.sorters.forEach(function (set) {
+      set.items.forEach(function (it) { out.push({ t: set.t, q: (set.prompt ? set.prompt + '\n' : '') + it[0], o: set.buckets, a: [it[1]], why: it[2] || '', fx: 1 }); });
+    });
+    return out;
+  }
+  function sorterStart() {
+    startScreen('sorter', {
+      unit: 'items', min: 4,
+      rules: ['Ten items. Pick the bucket each one belongs in.', 'Twelve seconds each. Faster answers earn more XP.', 'Keys 1 to 4 pick a bucket.'],
+      count: function (t) { return forTopic(sorterItems(), t).length; },
+      begin: function (t) {
+        var items = shuffle(forTopic(sorterItems(), t)).slice(0, 10).map(function (x) { return buildItem(x); });
+        runChoice({ key: 'sorter', items: items, lives: 0, perQ: 12, xp: function (st, left) { return 8 + Math.round(7 * left / 12); } });
+      }
+    });
+  }
+
+  /* ---------- Build It ---------- */
+  function buildStart() {
+    startScreen('build', {
+      unit: 'designs', min: 1,
+      rules: ['Up to three small designs. Each has several layers to fill.', 'Choose one service per layer, then check the design.', 'Each correct layer earns 10 XP, a flawless design earns 15 more.'],
+      count: function (t) { return forTopic(C.builds, t).length; },
+      begin: function (t) {
+        var list = shuffle(forTopic(C.builds, t)).slice(0, 3), idx = 0, totalXp = 0, perfect = 0;
+        function show() {
+          var b = list[idx], picks = {}, locked = false;
+          var checkBtn = el('button', { class: 'btn', type: 'button', disabled: true }, 'Check design');
+          var rows = b.slots.map(function (sl, si) {
+            var correct = sl.a[0], opts = shuffle(sl.a), chips = [];
+            var why = el('div', { class: 'slot-why', hidden: true });
+            opts.forEach(function (o) {
+              var c = el('button', { class: 'chip', type: 'button', 'aria-pressed': 'false' }, o);
+              c.addEventListener('click', function () {
+                if (locked) return;
+                picks[si] = o;
+                chips.forEach(function (x) { x.classList.remove('on'); x.setAttribute('aria-pressed', 'false'); });
+                c.classList.add('on'); c.setAttribute('aria-pressed', 'true');
+                checkBtn.disabled = Object.keys(picks).length < b.slots.length;
+              });
+              chips.push(c);
+            });
+            return { el: el('div', { class: 'slot' }, el('div', { class: 'slot-label' }, sl.label), el('div', { class: 'chips' }, chips), why), chips: chips, correct: correct, why: why, sl: sl };
+          });
+          var flow = el('div', { class: 'flow' });
+          rows.forEach(function (r, i) { if (i) flow.appendChild(el('div', { class: 'arrow', 'aria-hidden': 'true' }, '\u2193')); flow.appendChild(r.el); });
+          var result = el('div', { class: 'fb', hidden: true, role: 'status' });
+          checkBtn.addEventListener('click', function () {
+            if (locked) return; locked = true; checkBtn.hidden = true;
+            var ok = 0;
+            rows.forEach(function (r, si) {
+              var good = picks[si] === r.correct; if (good) ok++;
+              record(b.t, good);
+              r.chips.forEach(function (c) { c.disabled = true; if (c.textContent === r.correct) c.classList.add('right'); else if (c.classList.contains('on')) c.classList.add('wrong'); });
+              r.why.hidden = false; r.why.innerHTML = (good ? '<b class="g">Right.</b> ' : '<b class="r">Better choice: ' + esc(r.correct) + '.</b> ') + fmt(r.sl.why || '');
+            });
+            var xp = ok * 10 + (ok === rows.length ? 15 : 0); totalXp += xp; addXP(xp); if (ok === rows.length) perfect++;
+            var last = idx === list.length - 1;
+            result.hidden = false; result.className = 'fb ' + (ok === rows.length ? 'good' : 'bad');
+            result.innerHTML = '<b>' + ok + ' of ' + rows.length + ' layers right +' + xp + ' XP</b>';
+            var nb = el('button', { class: 'btn', type: 'button', onclick: function () { if (last) finish(); else { idx++; show(); } } }, last ? 'See results' : 'Next design');
+            result.appendChild(nb); nb.focus();
+          });
+          view.replaceChildren(el('section', { class: 'panel qpanel' },
+            el('div', { class: 'hud' }, el('span', { class: 'pill' }, 'Design ' + (idx + 1) + ' of ' + list.length), el('span', { class: 'pill' }, topicName(b.t))),
+            el('h2', { class: 'q' }, b.title), el('p', { class: 'lede', html: fmt(b.brief) }), flow, checkBtn), result);
+          window.scrollTo(0, 0);
+        }
+        function finish() {
+          var isBest = setBest('build', totalXp);
+          view.replaceChildren(el('section', { class: 'panel result' },
+            el('span', { class: 'cmd' }, 'designs complete'), el('h1', null, perfect + ' of ' + list.length + ' flawless'),
+            el('div', { class: 'stats' }, stat('XP earned', '+' + totalXp), stat('Flawless designs', perfect), stat('Score', totalXp + (isBest ? ' (new best)' : ''))),
+            el('div', { class: 'actions' }, el('button', { class: 'btn', type: 'button', onclick: route }, 'Play again'), el('a', { class: 'btn alt', href: '#home' }, 'All games'))));
+          window.scrollTo(0, 0);
+        }
+        show();
       }
     });
   }
@@ -556,6 +663,8 @@
 
   /* ---------- boot ---------- */
   function boot() {
+    var bt = document.querySelector('.brand-text');
+    if (C.meta.brand && bt) bt.innerHTML = esc(C.meta.brand[0]) + ' <b>' + esc(C.meta.brand[1]) + '</b>';
     renderTop();
     var loader = C.bank ? Promise.resolve(C.bank) : fetch(C.meta.bankUrl).then(function (r) { if (!r.ok) throw new Error('bank'); return r.json(); });
     loader

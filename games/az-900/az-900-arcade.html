@@ -1,0 +1,1201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AZ-900 Arcade</title>
+<meta name="claude:search" content="A free arcade of six study games for the Microsoft AZ-900 Azure Fundamentals exam: a quiz with lives and streaks, scenario questions on picking the right Azure service, a sorter for service models and governance tools, an architecture builder, a timed true/false blitz and a service matching game. Tracks readiness for each of the three exam domains. Dark, orange-accent look.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+/* Direction: ink-blue terminal field, one signal-orange accent.
+ * Card names read like man-page sections. Single dark theme by choice. */
+:root {
+  --bg: #0b1322;
+  --bg2: #101b30;
+  --panel: #14223b;
+  --line: #27395c;
+  --text: #e8eefb;
+  --mute: #93a6c8;
+  --accent: #ff8a3d;
+  --accent-ink: #1b0e03;
+  --ok: #4fd18b;
+  --bad: #ff6f6f;
+  --info: #6fd0ff;
+  --gold: #f2c14e;
+  --display: 'Chakra Petch', 'Segoe UI', system-ui, sans-serif;
+  --body: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--text); }
+body { font: 400 16px/1.55 var(--body); min-height: 100%; }
+#app { max-width: 1040px; margin: 0 auto; padding: 0 20px 56px; }
+main { outline: none; display: flex; flex-direction: column; gap: 20px; }
+a { color: var(--info); }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; margin: 0; letter-spacing: .01em; }
+h1 { font-size: clamp(1.7rem, 4.6vw, 2.5rem); line-height: 1.1; font-weight: 700; }
+h2 { font-size: 1.15rem; font-weight: 600; }
+h2.small { font-size: .8rem; text-transform: uppercase; letter-spacing: .12em; color: var(--mute); margin-top: 8px; }
+h3 { font-size: 1.3rem; font-weight: 600; }
+p { margin: 0; }
+code, kbd { font-family: var(--mono); }
+code { background: rgba(111, 208, 255, .1); border: 1px solid rgba(111, 208, 255, .18); padding: 1px 6px; border-radius: 4px; font-size: .9em; color: #cfeeff; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+[hidden] { display: none !important; }
+
+/* top bar */
+.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 0; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--text); }
+.brand-mark { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font: 700 1rem var(--mono); }
+.brand-text { font: 600 1.05rem var(--display); letter-spacing: .02em; }
+.brand-text b { color: var(--accent); font-weight: 700; }
+.rank { display: flex; align-items: center; gap: 12px; font-size: .85rem; flex-wrap: wrap; }
+.rank-name { font: 600 .95rem var(--display); color: var(--gold); }
+.rank-xp { color: var(--mute); font-family: var(--mono); font-size: .8rem; font-variant-numeric: tabular-nums; }
+.xpbar { width: 120px; height: 6px; background: var(--line); border-radius: 99px; overflow: hidden; display: inline-block; }
+.xpbar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; transition: width .4s; }
+
+/* panels */
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 22px; display: flex; flex-direction: column; gap: 14px; }
+.cmd { font: 500 .8rem var(--mono); color: var(--accent); letter-spacing: .04em; }
+.lede { color: var(--mute); max-width: 62ch; }
+.note { color: var(--mute); font-size: .88rem; }
+.back { align-self: flex-start; color: var(--mute); text-decoration: none; font-size: .9rem; }
+.back:hover { color: var(--text); }
+.banner { background: rgba(242, 193, 78, .12); border: 1px solid rgba(242, 193, 78, .4); padding: 10px 14px; border-radius: 8px; margin-bottom: 16px; font-size: .9rem; }
+
+/* hub */
+.hero { display: flex; flex-direction: column; gap: 14px; padding: 18px 0 6px; }
+.manhead { display: flex; justify-content: space-between; font: 500 .75rem var(--mono); color: var(--mute); border-bottom: 1px solid var(--line); padding-bottom: 8px; letter-spacing: .06em; }
+.ready { display: flex; flex-direction: column; gap: 12px; }
+.ready-row { display: grid; grid-template-columns: minmax(150px, 1.2fr) 2fr 72px; gap: 14px; align-items: center; }
+.ready-name { display: flex; flex-direction: column; min-width: 0; }
+.ready-name b { font-weight: 600; }
+.ready-name span { color: var(--mute); font-size: .78rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.meter { height: 10px; background: #0d1830; border: 1px solid var(--line); border-radius: 99px; overflow: hidden; }
+.meter i { display: block; height: 100%; border-radius: 99px; background: var(--mute); transition: width .5s; }
+.meter i.ok { background: var(--ok); } .meter i.mid { background: var(--gold); } .meter i.low { background: var(--bad); }
+.ready-val { font: 500 .85rem var(--mono); color: var(--mute); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.card { display: flex; flex-direction: column; gap: 10px; padding: 20px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; color: var(--text); text-decoration: none; transition: border-color .15s, transform .15s; }
+.card.wide { grid-column: 1 / -1; background: linear-gradient(135deg, #17294a, var(--panel) 60%); border-color: #3a527f; }
+.card:hover { border-color: var(--accent); transform: translateY(-2px); }
+.card p { color: var(--mute); font-size: .95rem; max-width: 60ch; }
+.card-foot { display: flex; justify-content: space-between; align-items: center; margin-top: auto; padding-top: 6px; }
+.tag { font: 500 .75rem var(--mono); padding: 3px 9px; border: 1px solid var(--line); border-radius: 99px; color: var(--mute); }
+.go { font: 600 .85rem var(--display); color: var(--accent); }
+.card:hover .go::after { content: ' \2192'; }
+.foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; color: var(--mute); font-size: .85rem; flex-wrap: wrap; padding-top: 8px; }
+
+/* buttons */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 11px 20px; border-radius: 8px; border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink); font: 600 .95rem var(--display); cursor: pointer; text-decoration: none; letter-spacing: .02em; }
+.btn:hover:not(:disabled) { filter: brightness(1.08); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn.alt { background: transparent; color: var(--accent); }
+.ghost { background: transparent; border: 1px solid var(--line); color: var(--mute); border-radius: 8px; padding: 7px 12px; cursor: pointer; font-size: .85rem; }
+.ghost:hover { color: var(--text); border-color: var(--mute); }
+.ghost.danger { color: var(--bad); border-color: var(--bad); }
+.actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+/* start screens */
+.start { max-width: 760px; }
+.rules { margin: 0; padding-left: 20px; color: var(--mute); display: flex; flex-direction: column; gap: 4px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { background: transparent; border: 1px solid var(--line); border-radius: 99px; padding: 6px 14px; cursor: pointer; color: var(--mute); font-size: .88rem; }
+.chip:hover { color: var(--text); }
+.chip.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.start .btn { align-self: flex-start; margin-top: 4px; }
+
+/* question panels */
+.qpanel { gap: 16px; }
+.hud { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.pill { font: 500 .78rem var(--mono); padding: 4px 10px; border-radius: 99px; background: var(--bg2); border: 1px solid var(--line); color: var(--mute); font-variant-numeric: tabular-nums; }
+.pill.streak.hot { color: var(--accent-ink); background: var(--accent); border-color: var(--accent); font-weight: 600; }
+.pill.clock { color: var(--text); font-weight: 600; min-width: 64px; text-align: center; }
+.hearts { display: inline-flex; gap: 5px; margin-left: auto; margin-right: 4px; }
+.hearts i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--bad); display: block; }
+.hearts i.on { background: var(--bad); }
+.timer { height: 6px; background: var(--line); border-radius: 99px; overflow: hidden; }
+.timer i { display: block; height: 100%; width: 100%; background: var(--info); }
+.timer.low i { background: var(--bad); }
+.q { font-size: clamp(1.15rem, 2.8vw, 1.5rem); line-height: 1.3; font-weight: 600; }
+.q.big { font-size: clamp(1.3rem, 3.4vw, 1.9rem); min-height: 4.2em; display: flex; align-items: center; }
+.opts { display: grid; gap: 10px; }
+.opt { display: flex; align-items: flex-start; gap: 14px; text-align: left; padding: 13px 16px; background: var(--bg2); border: 1px solid var(--line); border-radius: 10px; cursor: pointer; line-height: 1.4; }
+.opt:hover:not(:disabled) { border-color: var(--accent); }
+.opt kbd { flex: none; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 5px; background: var(--line); color: var(--mute); font-size: .78rem; margin-top: 1px; }
+.opt.sel { border-color: var(--accent); background: rgba(255, 138, 61, .1); }
+.opt.right { border-color: var(--ok); background: rgba(79, 209, 139, .12); }
+.opt.wrong { border-color: var(--bad); background: rgba(255, 111, 111, .12); }
+.opt:disabled { cursor: default; color: var(--text); }
+.opts.mono .opt span { font-family: var(--mono); }
+.typed-row { display: flex; gap: 10px; flex-wrap: wrap; }
+.typed { flex: 1 1 260px; background: #0a1220; border: 1px solid var(--line); border-radius: 8px; color: var(--text); font: 500 1rem var(--mono); padding: 12px 14px; }
+.fb { border-radius: 12px; padding: 16px 20px; display: flex; flex-direction: column; gap: 6px; border: 1px solid var(--line); background: var(--panel); }
+.fb.good { border-color: var(--ok); } .fb.bad { border-color: var(--bad); }
+.fb b { font: 600 1.05rem var(--display); }
+.fb.good b { color: var(--ok); } .fb.bad b { color: var(--bad); }
+.fb .why { color: var(--mute); font-size: .92rem; }
+.fb .btn { align-self: flex-start; margin-top: 8px; }
+
+/* blitz */
+.tfrow { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.bigbtn { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 22px 12px; border-radius: 12px; border: 2px solid var(--line); background: var(--bg2); font: 700 1.4rem var(--display); cursor: pointer; }
+.bigbtn kbd { font-size: .75rem; color: var(--mute); border: 1px solid var(--line); border-radius: 4px; padding: 0 6px; }
+.bigbtn.tr:hover { border-color: var(--ok); color: var(--ok); } .bigbtn.fl:hover { border-color: var(--bad); color: var(--bad); }
+.flash { min-height: 3.2em; font-size: .92rem; color: var(--mute); }
+.flash.good { color: var(--ok); } .flash.bad { color: var(--bad); }
+.flash.bad b { color: var(--text); }
+
+/* match */
+.mgrid { display: grid; grid-template-columns: 1fr 1.4fr; gap: 16px; }
+.mcol { display: flex; flex-direction: column; gap: 10px; }
+.mitem { text-align: left; padding: 12px 14px; background: var(--bg2); border: 1px solid var(--line); border-radius: 10px; cursor: pointer; line-height: 1.35; min-height: 52px; }
+.mitem.mono { font-family: var(--mono); font-weight: 500; }
+.mitem:hover:not(.done) { border-color: var(--accent); }
+.mitem.sel { border-color: var(--accent); background: rgba(255, 138, 61, .14); }
+.mitem.done { border-color: var(--ok); background: rgba(79, 209, 139, .1); color: var(--mute); cursor: default; }
+.mitem.shake { animation: shake .35s; border-color: var(--bad); }
+@keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+
+/* results */
+.result { max-width: 760px; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; }
+.stat { background: var(--bg2); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; }
+.stat b { font: 700 1.4rem var(--display); font-variant-numeric: tabular-nums; }
+.stat span { color: var(--mute); font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; }
+.review { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 14px; }
+.mq { font-weight: 600; } .ma { color: var(--ok); font-size: .92rem; margin-top: 3px; } .mw { color: var(--mute); font-size: .88rem; }
+
+/* lab */
+.missions { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; }
+.mission { display: flex; align-items: center; gap: 14px; text-align: left; padding: 14px 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
+.mission:hover { border-color: var(--accent); }
+.mno { font: 600 1rem var(--mono); color: var(--accent); }
+.mbody { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.mbody b { font-weight: 600; }
+.mbody span { color: var(--mute); font-size: .78rem; }
+.mstate { font: 500 .72rem var(--mono); color: var(--mute); text-transform: uppercase; letter-spacing: .08em; }
+.mission.done .mstate { color: var(--ok); }
+.lab { display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 16px; align-items: start; }
+.brief { gap: 12px; position: sticky; top: 12px; }
+.brief h1 { font-size: 1.6rem; }
+.tags { display: flex; gap: 6px; flex-wrap: wrap; }
+.goal { font-size: 1rem; line-height: 1.55; }
+.hints { margin: 0; padding-left: 20px; color: var(--gold); display: flex; flex-direction: column; gap: 6px; font-size: .92rem; }
+.hints:empty { display: none; }
+.win { border: 1px solid var(--ok); background: rgba(79, 209, 139, .1); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
+.win b { color: var(--ok); font: 600 1.05rem var(--display); }
+.win span { color: var(--mute); font-size: .9rem; }
+.terminal { background: #070d19; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; min-height: 460px; max-height: 76vh; font-family: var(--mono); cursor: text; }
+.tbar { display: flex; align-items: center; gap: 12px; padding: 9px 14px; background: #0e1830; border-bottom: 1px solid var(--line); color: var(--mute); font-size: .78rem; }
+.dots { display: inline-flex; gap: 6px; }
+.dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--line); display: block; }
+.dots i:first-child { background: var(--bad); } .dots i:nth-child(2) { background: var(--gold); } .dots i:nth-child(3) { background: var(--ok); }
+.tout { flex: 1; overflow-y: auto; padding: 14px 16px 6px; font-size: .88rem; line-height: 1.5; }
+.tl { white-space: pre-wrap; word-break: break-word; color: #d3e0fb; }
+.tl.sys { color: var(--mute); } .tl.err { color: var(--bad); } .tl.winline { color: var(--ok); margin-top: 6px; }
+.cmdline .pu, .prompt .pu { color: var(--ok); } .cmdline .pp, .prompt .pp { color: var(--info); }
+.tinrow { display: flex; align-items: center; padding: 6px 16px 14px; font-size: .88rem; gap: 0; }
+.prompt { white-space: pre; flex: none; }
+.tin { flex: 1; min-width: 0; background: transparent; border: 0; color: var(--text); font: inherit; outline: none; caret-color: var(--accent); }
+.tinrow:focus-within { box-shadow: inset 0 -2px 0 var(--accent); }
+
+@media (max-width: 760px) {
+  .cards { grid-template-columns: 1fr; }
+  .ready-row { grid-template-columns: 1fr 70px; }
+  .ready-name { grid-column: 1 / -1; }
+  .ready-row .meter { grid-column: 1; } .ready-row .ready-val { grid-column: 2; }
+  .lab { grid-template-columns: 1fr; }
+  .brief { position: static; }
+  .terminal { max-height: none; min-height: 380px; }
+  .mgrid { grid-template-columns: 1fr; }
+  .manhead span:nth-child(3) { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* Build It */
+.flow { display: flex; flex-direction: column; gap: 6px; }
+.arrow { text-align: center; color: var(--mute); font: 600 1rem var(--mono); line-height: 1; }
+.slot { background: var(--bg2); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+.slot-label { font: 600 .8rem var(--mono); color: var(--accent); text-transform: uppercase; letter-spacing: .08em; }
+.slot-why { font-size: .9rem; color: var(--mute); }
+.slot-why b.g { color: var(--ok); } .slot-why b.r { color: var(--bad); }
+.chip.right { background: rgba(79, 209, 139, .18); border-color: var(--ok); color: var(--text); }
+.chip.wrong { background: rgba(255, 111, 111, .15); border-color: var(--bad); color: var(--text); }
+.chip:disabled { cursor: default; }
+
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <a class="brand" href="#home" aria-label="AZ-900 Arcade home">
+      <span class="brand-mark" aria-hidden="true">&gt;_</span>
+      <span class="brand-text">AZ-900 <b>Arcade</b></span>
+    </a>
+    <div id="rank" class="rank" aria-live="polite"></div>
+  </header>
+  <main id="view" tabindex="-1"></main>
+</div>
+<script>
+/* Content pack: Microsoft Azure Fundamentals (AZ-900).
+ * All content here is original practice material written for this game.
+ * Verify details against Microsoft Learn: the exam is updated regularly. */
+window.CONTENT = {
+  meta: {
+    exam: 'Microsoft Azure Fundamentals AZ-900',
+    title: 'AZ-900 Arcade',
+    brand: ['AZ-900', 'Arcade'],
+    bankUrl: 'content/bank.json',
+    storageKey: 'az900.v1',
+    topicWord: 'domains',
+    matchMono: false,
+    games: ['quest', 'scenario', 'sorter', 'build', 'blitz', 'match']
+  },
+  topics: [
+    { id: 1, name: 'Cloud concepts', long: 'Domain 1 \u00b7 about 25-30% of the exam' },
+    { id: 2, name: 'Architecture & services', long: 'Domain 2 \u00b7 about 35-40% of the exam' },
+    { id: 3, name: 'Management & governance', long: 'Domain 3 \u00b7 about 30-35% of the exam' }
+  ],
+  typed: [
+    { t: 1, q: 'Type the cloud model where the provider manages the OS and runtime and you manage only your application (abbreviation).', ok: ['PaaS', 'Platform as a Service', 'platform as a service'], why: 'PaaS sits between IaaS and SaaS.' },
+    { t: 1, q: 'Type the abbreviation for the cloud model where you rent virtual machines and manage the OS.', ok: ['IaaS', 'Infrastructure as a Service'], why: 'IaaS gives the most control of the three.' },
+    { t: 1, q: 'Type the abbreviation for the cloud model where you simply use finished software such as Microsoft 365.', ok: ['SaaS', 'Software as a Service'], why: 'The provider manages nearly everything.' },
+    { t: 1, q: 'Type the two words for the ability to add or remove resources to meet demand, automatically.', ok: ['elasticity', 'Elasticity', 'scalability', 'autoscale', 'autoscaling'], why: 'Azure autoscale adjusts capacity to load.' },
+    { t: 2, q: 'Type the name of the Azure service that runs virtual machines in a group that scales automatically (two words and an abbreviation).', ok: ['Virtual Machine Scale Sets', 'VM Scale Sets', 'Scale Sets', 'VMSS', 'virtual machine scale set'], why: 'Scale sets manage identical VMs as a group.' },
+    { t: 2, q: 'Type the name of the Azure object storage service for unstructured data.', ok: ['Blob Storage', 'Azure Blob Storage', 'Blob', 'blob'], why: 'Blobs hold unstructured data such as images and backups.' },
+    { t: 2, q: 'Type the name of the Azure serverless compute service that runs event-triggered code.', ok: ['Azure Functions', 'Functions', 'functions'], why: 'Functions are billed per execution.' },
+    { t: 2, q: 'Type the name of the Azure managed relational SQL database service (PaaS).', ok: ['Azure SQL Database', 'SQL Database', 'Azure SQL'], why: 'Fully managed SQL Server engine.' },
+    { t: 2, q: 'Type the name of the Azure globally distributed multi-model NoSQL database.', ok: ['Cosmos DB', 'Azure Cosmos DB', 'CosmosDB'], why: 'Cosmos DB offers multi-region writes and low latency.' },
+    { t: 2, q: 'Type the name of the Azure identity service formerly called Azure Active Directory.', ok: ['Microsoft Entra ID', 'Entra ID', 'Azure AD', 'Azure Active Directory'], why: 'Renamed to Microsoft Entra ID.' },
+    { t: 2, q: 'Type the name of the Azure service for private connectivity between on-premises and Azure that does NOT use the public internet.', ok: ['ExpressRoute', 'Azure ExpressRoute', 'Express Route'], why: 'ExpressRoute is a private dedicated connection.' },
+    { t: 3, q: 'Type the name of the Azure feature that applies rules to resources to enforce standards, such as allowed regions.', ok: ['Azure Policy', 'Policy', 'policy'], why: 'Policy evaluates and enforces resource compliance.' },
+    { t: 3, q: 'Type the name of the Azure tool that estimates the cost of services you plan to deploy.', ok: ['Pricing calculator', 'Azure Pricing calculator', 'Pricing Calculator'], why: 'The TCO calculator compares to on-premises.' },
+    { t: 3, q: 'Type the name of the Azure feature that stops accidental deletion or modification of resources.', ok: ['Resource locks', 'Resource lock', 'Locks', 'lock', 'locks'], why: 'CanNotDelete and ReadOnly are the lock types.' },
+    { t: 3, q: 'Type the name of the Azure service that provides personalized best-practice recommendations for cost, security and reliability.', ok: ['Azure Advisor', 'Advisor'], why: 'Advisor analyzes your resources.' },
+    { t: 3, q: 'Type the name of the Azure service that provides a unified view of security posture and threat protection.', ok: ['Microsoft Defender for Cloud', 'Defender for Cloud', 'Azure Security Center'], why: 'Formerly Azure Security Center.' },
+    { t: 3, q: 'Type the name of the Azure feature that groups subscriptions so you can apply policy and access control above them.', ok: ['Management groups', 'Management group', 'management groups'], why: 'Hierarchy: management group, subscription, resource group, resource.' },
+    { t: 3, q: 'Type the name of the command-line tool, usable in PowerShell or Bash, for managing Azure cross-platform (two letters, abbreviation).', ok: ['Azure CLI', 'CLI', 'az', 'az cli'], why: 'Commands begin with az.' }
+  ],
+  tf: [
+    { t: 1, q: 'In a public cloud, the provider owns and operates the hardware.', a: true, why: 'Customers rent capacity.' },
+    { t: 1, q: 'Capital expenditure (CapEx) is the typical cost model of consumption-based cloud services.', a: false, why: 'Consumption-based pricing is OpEx.' },
+    { t: 1, q: 'A hybrid cloud combines on-premises infrastructure with public cloud.', a: true, why: 'Azure Arc and ExpressRoute support hybrid designs.' },
+    { t: 1, q: 'In IaaS, the customer is responsible for patching the guest operating system.', a: true, why: 'In SaaS the provider does it.' },
+    { t: 1, q: 'High availability and scalability mean the same thing.', a: false, why: 'Availability is uptime. Scalability is the ability to handle growth.' },
+    { t: 1, q: 'In the shared responsibility model, the customer is always responsible for their data and identities.', a: true, why: 'Regardless of service type.' },
+    { t: 1, q: 'SaaS gives the customer the most control over the infrastructure.', a: false, why: 'IaaS gives the most control.' },
+    { t: 1, q: 'Reliability, predictability and governance are benefits of the cloud.', a: true, why: 'Along with security and manageability.' },
+    { t: 2, q: 'An Azure region is a set of datacenters connected by a low-latency network.', a: true, why: 'A region is a geographic area.' },
+    { t: 2, q: 'Availability zones are separate physical locations within one Azure region.', a: true, why: 'Each has independent power, cooling and networking.' },
+    { t: 2, q: 'All Azure regions have availability zones.', a: false, why: 'Not every region offers zones.' },
+    { t: 2, q: 'A resource group can contain resources from multiple regions.', a: true, why: 'The group itself has a location for metadata only.' },
+    { t: 2, q: 'A resource can belong to more than one resource group at the same time.', a: false, why: 'Each resource belongs to exactly one group.' },
+    { t: 2, q: 'Azure Virtual Network lets Azure resources communicate with each other privately.', a: true, why: 'VNets are isolated, customer-defined networks.' },
+    { t: 2, q: 'Azure Functions requires you to manage the underlying servers.', a: false, why: 'Functions is serverless.' },
+    { t: 2, q: 'Azure Blob Storage can hold unstructured data.', a: true, why: 'Also Files, Queues and Tables exist in storage accounts.' },
+    { t: 2, q: 'Azure Files offers fully managed file shares accessible over SMB.', a: true, why: 'NFS is supported as well.' },
+    { t: 2, q: 'Microsoft Entra ID is an on-premises directory only.', a: false, why: 'It is a cloud identity and access management service.' },
+    { t: 2, q: 'Multi-factor authentication requires two or more verification methods.', a: true, why: 'Something you know, have or are.' },
+    { t: 2, q: 'Conditional Access policies can require MFA based on signals like location.', a: true, why: 'It is part of Entra ID.' },
+    { t: 2, q: 'Azure Cosmos DB is a relational database only.', a: false, why: 'It is multi-model NoSQL.' },
+    { t: 2, q: 'Azure Load Balancer distributes traffic at the transport layer (layer 4).', a: true, why: 'Application Gateway works at layer 7.' },
+    { t: 3, q: 'Tags are name/value pairs used to organize resources and cost.', a: true, why: 'Tags are not inherited by default.' },
+    { t: 3, q: 'Azure Policy can be assigned to a management group.', a: true, why: 'Child scopes inherit it.' },
+    { t: 3, q: 'A ReadOnly lock still allows deleting the resource.', a: false, why: 'ReadOnly blocks changes and deletes; CanNotDelete blocks only deletes.' },
+    { t: 3, q: 'Azure Service Health shows issues in Azure services and regions that affect you.', a: true, why: 'Azure status is the global view.' },
+    { t: 3, q: 'Azure Monitor collects metrics and logs from Azure resources.', a: true, why: 'It also supports alerts.' },
+    { t: 3, q: 'You pay for Azure Reservations by committing to one or three years of use.', a: true, why: 'This saves compared to pay-as-you-go.' },
+    { t: 3, q: 'Azure Arc can manage on-premises and other cloud resources with Azure tools.', a: true, why: 'Arc extends the Azure control plane.' },
+    { t: 3, q: 'ARM templates are an example of imperative scripting.', a: false, why: 'ARM templates and Bicep are declarative.' },
+    { t: 3, q: 'Cost Management helps you analyze spending and set budgets.', a: true, why: 'Budgets can send alerts.' }
+  ],
+  pairs: [
+    { t: 2, l: 'Azure Virtual Machines', r: 'IaaS compute with full OS control' },
+    { t: 2, l: 'Virtual Machine Scale Sets', r: 'Autoscaling group of identical VMs' },
+    { t: 2, l: 'Azure App Service', r: 'PaaS hosting for web apps and APIs' },
+    { t: 2, l: 'Azure Functions', r: 'Serverless event-driven code' },
+    { t: 2, l: 'Azure Container Instances', r: 'Run containers without managing VMs' },
+    { t: 2, l: 'Azure Kubernetes Service', r: 'Managed Kubernetes' },
+    { t: 2, l: 'Azure Virtual Desktop', r: 'Cloud-hosted desktops and apps' },
+    { t: 2, l: 'Blob Storage', r: 'Object storage for unstructured data' },
+    { t: 2, l: 'Azure Files', r: 'Managed SMB and NFS file shares' },
+    { t: 2, l: 'Queue Storage', r: 'Simple message queue' },
+    { t: 2, l: 'Azure SQL Database', r: 'Managed SQL Server database' },
+    { t: 2, l: 'Azure Cosmos DB', r: 'Global multi-model NoSQL' },
+    { t: 2, l: 'Azure Database for MySQL', r: 'Managed MySQL' },
+    { t: 2, l: 'Azure Virtual Network', r: 'Private network in Azure' },
+    { t: 2, l: 'VPN Gateway', r: 'Encrypted tunnel over the internet' },
+    { t: 2, l: 'ExpressRoute', r: 'Private dedicated connection to Azure' },
+    { t: 2, l: 'Azure Load Balancer', r: 'Layer 4 traffic distribution' },
+    { t: 2, l: 'Application Gateway', r: 'Layer 7 load balancer with WAF' },
+    { t: 2, l: 'Azure DNS', r: 'Host DNS zones in Azure' },
+    { t: 2, l: 'Azure Front Door', r: 'Global web entry point and CDN' },
+    { t: 2, l: 'Azure Bastion', r: 'Secure RDP and SSH through the portal' },
+    { t: 2, l: 'Microsoft Entra ID', r: 'Cloud identity and access management' },
+    { t: 2, l: 'Conditional Access', r: 'Policies on sign-in signals' },
+    { t: 2, l: 'Azure Migrate', r: 'Assess and move servers and databases to Azure' },
+    { t: 2, l: 'Azure IoT Hub', r: 'Connect and manage IoT devices' },
+    { t: 2, l: 'Azure Machine Learning', r: 'Build and deploy ML models' },
+    { t: 2, l: 'Azure Synapse Analytics', r: 'Data warehousing and analytics' },
+    { t: 2, l: 'Azure Cognitive / AI Services', r: 'Prebuilt vision, speech and language APIs' },
+    { t: 3, l: 'Azure Policy', r: 'Enforce standards on resources' },
+    { t: 3, l: 'Resource locks', r: 'Prevent accidental delete or change' },
+    { t: 3, l: 'Azure RBAC', r: 'Role-based access to resources' },
+    { t: 3, l: 'Management groups', r: 'Organize subscriptions in a hierarchy' },
+    { t: 3, l: 'Tags', r: 'Name/value metadata for organizing and billing' },
+    { t: 3, l: 'Azure Blueprints / Template specs', r: 'Repeatable governed environments' },
+    { t: 3, l: 'Microsoft Purview', r: 'Data governance and compliance' },
+    { t: 3, l: 'Service Trust Portal', r: 'Microsoft compliance documentation' },
+    { t: 3, l: 'Azure Monitor', r: 'Metrics, logs and alerts' },
+    { t: 3, l: 'Azure Service Health', r: 'Outages and maintenance that affect you' },
+    { t: 3, l: 'Azure Advisor', r: 'Best-practice recommendations' },
+    { t: 3, l: 'Microsoft Defender for Cloud', r: 'Security posture and threat protection' },
+    { t: 3, l: 'Cost Management', r: 'Analyze costs and set budgets' },
+    { t: 3, l: 'Pricing calculator', r: 'Estimate the cost of planned services' },
+    { t: 3, l: 'TCO calculator', r: 'Compare on-premises cost with Azure' },
+    { t: 3, l: 'Azure Arc', r: 'Manage resources outside Azure from Azure' },
+    { t: 3, l: 'ARM templates / Bicep', r: 'Declarative infrastructure as code' },
+    { t: 3, l: 'Azure CLI', r: 'Cross-platform command-line management' },
+    { t: 3, l: 'Azure Cloud Shell', r: 'Browser-based shell' },
+    { t: 3, l: 'Azure Reservations', r: 'Discount for one or three year commitments' },
+    { t: 1, l: 'Public cloud', r: 'Provider-owned shared infrastructure' },
+    { t: 1, l: 'Private cloud', r: 'Cloud infrastructure used by a single organization' },
+    { t: 1, l: 'Hybrid cloud', r: 'On-premises plus public cloud' },
+    { t: 1, l: 'CapEx', r: 'Up-front spending on physical assets' },
+    { t: 1, l: 'OpEx', r: 'Pay-as-you-go spending' },
+    { t: 1, l: 'Elasticity', r: 'Scale resources with demand' },
+    { t: 1, l: 'Availability zone', r: 'Isolated datacenter location inside a region' },
+    { t: 1, l: 'Region pair', r: 'Two regions in the same geography for recovery' }
+  ],
+  scenarios: [
+    { t: 2, q: 'A company wants to host a web app without managing servers or operating systems.', a: ['Azure App Service', 'Azure Virtual Machines', 'Azure ExpressRoute', 'Azure Files'], why: 'App Service is PaaS hosting.' },
+    { t: 2, q: 'Run a small piece of code only when a message arrives, and pay only when it runs.', a: ['Azure Functions', 'Azure Virtual Machines', 'Azure Bastion', 'Azure DNS'], why: 'Functions is serverless and consumption-priced.' },
+    { t: 2, q: 'Lift-and-shift a legacy server application that needs full control of the operating system.', a: ['Azure Virtual Machines', 'Azure Functions', 'Azure App Service', 'Azure Cosmos DB'], why: 'IaaS gives OS control.' },
+    { t: 2, q: 'Store millions of images and videos at low cost.', a: ['Azure Blob Storage', 'Azure SQL Database', 'Azure Queue Storage', 'Azure Virtual Network'], why: 'Blob stores unstructured data.' },
+    { t: 2, q: 'Replace an on-premises file server with a cloud file share mapped as a drive.', a: ['Azure Files', 'Azure Blob Storage', 'Azure Cosmos DB', 'Azure Functions'], why: 'Azure Files offers SMB shares.' },
+    { t: 2, q: 'An app needs a globally distributed NoSQL database with low latency in many regions.', a: ['Azure Cosmos DB', 'Azure SQL Database', 'Azure Files', 'Azure Queue Storage'], why: 'Cosmos DB supports multi-region distribution.' },
+    { t: 2, q: 'Migrate a SQL Server database to a managed service with automatic patching and backups.', a: ['Azure SQL Database or Managed Instance', 'A VM with SQL Server installed', 'Azure Blob Storage', 'Azure Cosmos DB'], why: 'Managed SQL offers PaaS operations.' },
+    { t: 2, q: 'Connect an on-premises network to Azure over an encrypted tunnel on the internet.', a: ['VPN Gateway', 'ExpressRoute', 'Azure DNS', 'Azure Bastion'], why: 'ExpressRoute is private, not internet-based.' },
+    { t: 2, q: 'Connect on-premises to Azure using a private, dedicated link with predictable latency.', a: ['ExpressRoute', 'VPN Gateway', 'Azure Front Door', 'Azure DNS'], why: 'ExpressRoute bypasses the public internet.' },
+    { t: 2, q: 'Securely RDP and SSH into VMs from the portal without public IP addresses.', a: ['Azure Bastion', 'Azure Load Balancer', 'Azure Front Door', 'Azure DNS'], why: 'Bastion provides browser-based access.' },
+    { t: 2, q: 'Filter inbound and outbound traffic to VM subnets by port and source.', a: ['Network security group', 'Azure Bastion', 'Azure Files', 'Azure Monitor'], why: 'NSGs hold allow and deny rules.' },
+    { t: 2, q: 'Distribute traffic across web VMs at layer 7 and add a web application firewall.', a: ['Application Gateway', 'Azure Load Balancer', 'Azure DNS', 'ExpressRoute'], why: 'Application Gateway is layer 7 with WAF.' },
+    { t: 2, q: 'Require users to verify with a phone app in addition to a password.', a: ['Multi-factor authentication', 'Azure Policy', 'Resource locks', 'Azure Advisor'], why: 'MFA adds a second factor.' },
+    { t: 2, q: 'Let employees sign in once and access many cloud apps.', a: ['Single sign-on with Microsoft Entra ID', 'Azure Policy', 'Azure DNS', 'Azure Files'], why: 'Entra ID supports SSO.' },
+    { t: 2, q: 'Run containers in Azure quickly without managing any VMs or orchestrators.', a: ['Azure Container Instances', 'Azure Virtual Machines', 'Azure Files', 'ExpressRoute'], why: 'ACI is the simplest container hosting.' },
+    { t: 2, q: 'Orchestrate a large number of containers with scaling and rolling updates.', a: ['Azure Kubernetes Service', 'Azure Container Instances', 'Azure Functions', 'Azure DNS'], why: 'AKS is managed Kubernetes.' },
+    { t: 2, q: 'Assess on-premises servers and plan a migration to Azure.', a: ['Azure Migrate', 'Azure Advisor', 'Azure Monitor', 'Azure Bastion'], why: 'Azure Migrate is the central hub.' },
+    { t: 2, q: 'Give remote workers a Windows desktop hosted in the cloud.', a: ['Azure Virtual Desktop', 'Azure Functions', 'Azure DNS', 'Azure Files only'], why: 'AVD delivers virtual desktops and apps.' },
+    { t: 3, q: 'Make sure resources can only be created in approved regions.', a: ['Azure Policy', 'Resource locks', 'Azure Advisor', 'Azure Monitor'], why: 'Policy enforces rules on resource properties.' },
+    { t: 3, q: 'Prevent anyone from accidentally deleting a production resource group.', a: ['A CanNotDelete resource lock', 'Azure Policy only', 'A tag', 'Azure Advisor'], why: 'Locks prevent deletion even for owners.' },
+    { t: 3, q: 'Give a user read-only access to every resource in one subscription.', a: ['Assign the Reader role at the subscription scope', 'Make them Owner', 'Create a policy', 'Add a lock'], why: 'RBAC grants roles at a scope.' },
+    { t: 3, q: 'Apply a policy across ten subscriptions at once.', a: ['Assign it to a management group', 'Assign it to each resource', 'Create ten tags', 'Use Azure Bastion'], why: 'Management groups sit above subscriptions.' },
+    { t: 3, q: 'Estimate monthly cost for a new set of VMs and storage before deploying.', a: ['Pricing calculator', 'Cost Management', 'Azure Advisor', 'Azure Service Health'], why: 'Pricing calculator forecasts planned services.' },
+    { t: 3, q: 'Compare the cost of running servers on-premises with running them in Azure.', a: ['TCO calculator', 'Azure Monitor', 'Azure Policy', 'Resource locks'], why: 'TCO compares total cost of ownership.' },
+    { t: 3, q: 'Alert the team when monthly spend passes a set amount.', a: ['Budgets in Cost Management', 'Azure Policy', 'Azure Bastion', 'Resource locks'], why: 'Budgets send threshold notifications.' },
+    { t: 3, q: 'Get recommendations to cut costs and improve reliability for existing resources.', a: ['Azure Advisor', 'Azure Pricing calculator', 'Azure Files', 'Azure DNS'], why: 'Advisor analyzes deployed resources.' },
+    { t: 3, q: 'Find out whether an Azure outage in your region affects your resources.', a: ['Azure Service Health', 'Azure Advisor', 'Azure Policy', 'Tags'], why: 'Service Health is personalized.' },
+    { t: 3, q: 'Collect CPU metrics and logs and trigger an alert when CPU is high.', a: ['Azure Monitor', 'Azure Policy', 'Azure Migrate', 'Resource locks'], why: 'Monitor handles metrics, logs and alerts.' },
+    { t: 3, q: 'Manage servers running in another cloud or on-premises using Azure tools.', a: ['Azure Arc', 'Azure Bastion', 'Azure Files', 'Azure DNS'], why: 'Arc extends Azure management.' },
+    { t: 3, q: 'Deploy the same set of resources repeatedly from a declarative file.', a: ['ARM template or Bicep', 'Manual portal clicks', 'Azure Monitor', 'Azure Advisor'], why: 'Infrastructure as code gives repeatability.' },
+    { t: 3, q: 'See your overall security posture and get recommendations to harden resources.', a: ['Microsoft Defender for Cloud', 'Azure Service Health', 'Azure Files', 'Azure Migrate'], why: 'Defender for Cloud includes secure score.' },
+    { t: 3, q: 'Download Microsoft compliance and audit documents.', a: ['Service Trust Portal', 'Azure Advisor', 'Azure Monitor', 'Azure Bastion'], why: 'It hosts compliance reports.' },
+    { t: 3, q: 'Pay less for VMs by committing to one or three years of use.', a: ['Azure Reservations', 'Pay-as-you-go', 'Spot only', 'Resource locks'], why: 'Reservations discount committed use.' },
+    { t: 3, q: 'Use unused Azure capacity at a deep discount for interruptible workloads.', a: ['Azure Spot VMs', 'Azure Reservations', 'Pay-as-you-go VMs', 'Dedicated hosts'], why: 'Spot VMs can be evicted.' },
+    { t: 1, q: 'Which cloud model needs the least management by the customer: running Microsoft 365?', a: ['SaaS', 'PaaS', 'IaaS', 'On-premises'], why: 'The provider manages everything but your data and access.' }
+  ],
+  sorters: [
+    {
+      t: 1, title: 'Cloud service models', prompt: 'IaaS, PaaS or SaaS?', buckets: ['IaaS', 'PaaS', 'SaaS'],
+      items: [
+        ['Azure Virtual Machines', 0], ['Azure App Service', 1], ['Microsoft 365', 2], ['Azure SQL Database', 1],
+        ['Azure Virtual Network', 0], ['Dynamics 365', 2], ['Azure Functions', 1], ['Azure Blob Storage', 0],
+        ['Outlook on the web', 2], ['Azure Kubernetes Service', 1], ['You patch the guest OS', 0], ['You manage only your app and data', 1]
+      ]
+    },
+    {
+      t: 1, title: 'Shared responsibility', prompt: 'Who is responsible?', buckets: ['Microsoft', 'Customer'],
+      items: [
+        ['Physical datacenter security', 0, 'Always the provider.'],
+        ['Information and data', 1, 'Always the customer.'],
+        ['Accounts and identities', 1, 'Always the customer.'],
+        ['Physical network and hosts', 0, 'The provider owns them.'],
+        ['Guest OS patching on a VM', 1, 'In IaaS the customer patches the OS.'],
+        ['OS patching in Azure App Service', 0, 'PaaS shifts it to Microsoft.'],
+        ['Client devices', 1, 'Always the customer.'],
+        ['The hypervisor', 0, 'Provider infrastructure.']
+      ]
+    },
+    {
+      t: 2, title: 'Storage services', prompt: 'Which Azure Storage service fits?', buckets: ['Blob', 'Files', 'Queue', 'Table'],
+      items: [
+        ['Videos and backups', 0], ['A mapped network drive shared by many VMs', 1], ['Messages between app components', 2],
+        ['Key/attribute NoSQL data', 3], ['Static website content', 0], ['SMB file share replacing a file server', 1],
+        ['Asynchronous work items', 2], ['Images served to a web page', 0]
+      ]
+    },
+    {
+      t: 3, title: 'Which governance tool?', prompt: 'Which tool fits?', buckets: ['Policy', 'RBAC', 'Locks', 'Tags'],
+      items: [
+        ['Only allow resources in West Europe', 0], ['Let Priya restart VMs but not delete them', 1], ['Stop deletion of a production database', 2],
+        ['Label resources by cost center', 3], ['Require every resource to have an owner tag', 0], ['Grant the Contributor role on a resource group', 1],
+        ['Make a resource read-only', 2], ['Group billing by department', 3]
+      ]
+    },
+    {
+      t: 3, title: 'Cost tools', prompt: 'Which cost tool?', buckets: ['Pricing calculator', 'TCO calculator', 'Cost Management'],
+      items: [
+        ['Estimate a planned deployment', 0], ['Compare on-premises cost with Azure', 1], ['Analyze actual spending', 2],
+        ['Set a budget alert', 2], ['Model monthly cost of VMs before deploying', 0], ['Build a migration business case', 1]
+      ]
+    }
+  ],
+  builds: [
+    {
+      t: 2, title: 'Web app with a database', brief: 'Host a customer web app with no server management and a managed relational database.',
+      slots: [
+        { label: 'Hosting', a: ['Azure App Service', 'Azure Files', 'Azure DNS', 'ExpressRoute'], why: 'PaaS hosting for web apps.' },
+        { label: 'Database', a: ['Azure SQL Database', 'Azure Queue Storage', 'Azure Bastion', 'Azure Advisor'], why: 'Managed SQL engine.' },
+        { label: 'Static files and uploads', a: ['Azure Blob Storage', 'Azure Policy', 'Azure Monitor', 'VPN Gateway'], why: 'Blob stores unstructured data.' },
+        { label: 'Traffic inspection and filtering', a: ['Application Gateway with WAF', 'Azure Files', 'Azure Migrate', 'Azure Advisor'], why: 'Layer 7 with a firewall.' }
+      ]
+    },
+    {
+      t: 2, title: 'Hybrid connection', brief: 'Connect headquarters to Azure privately and keep admin access secure.',
+      slots: [
+        { label: 'Private dedicated link', a: ['ExpressRoute', 'Azure DNS', 'Blob Storage', 'Azure Functions'], why: 'Not over the public internet.' },
+        { label: 'Network inside Azure', a: ['Azure Virtual Network', 'Azure Cosmos DB', 'Azure Advisor', 'Resource locks'], why: 'VNets isolate your resources.' },
+        { label: 'Admin access to VMs without public IPs', a: ['Azure Bastion', 'Azure Files', 'Azure Migrate', 'Azure Policy'], why: 'Bastion uses the portal.' }
+      ]
+    },
+    {
+      t: 2, title: 'Event-driven processing', brief: 'Process uploaded files automatically and store results globally.',
+      slots: [
+        { label: 'Trigger-based code', a: ['Azure Functions', 'Azure Virtual Machines running 24/7', 'ExpressRoute', 'Azure Bastion'], why: 'Serverless and event-driven.' },
+        { label: 'Incoming files', a: ['Azure Blob Storage', 'Azure DNS', 'Azure Policy', 'Azure Advisor'], why: 'Blob fits uploads.' },
+        { label: 'Results with global low latency', a: ['Azure Cosmos DB', 'Azure Files', 'VPN Gateway', 'Resource locks'], why: 'Multi-region NoSQL.' }
+      ]
+    },
+    {
+      t: 3, title: 'Govern a new subscription', brief: 'Enforce rules, limit access and keep production safe.',
+      slots: [
+        { label: 'Enforce allowed regions', a: ['Azure Policy', 'Azure Advisor', 'Azure Migrate', 'Azure DNS'], why: 'Policy enforces standards.' },
+        { label: 'Give the team the right access', a: ['Azure RBAC role assignments', 'Resource locks', 'Tags', 'Azure Monitor'], why: 'RBAC controls who can do what.' },
+        { label: 'Stop accidental deletion', a: ['CanNotDelete lock', 'Azure Bastion', 'Azure Functions', 'Pricing calculator'], why: 'Locks block deletes.' },
+        { label: 'Apply across many subscriptions', a: ['Management groups', 'Azure Files', 'Azure DNS', 'ExpressRoute'], why: 'They sit above subscriptions.' }
+      ]
+    },
+    {
+      t: 3, title: 'Watch cost and health', brief: 'Track spend, plan costs and respond to problems.',
+      slots: [
+        { label: 'Estimate before deploying', a: ['Pricing calculator', 'Azure Policy', 'Azure Bastion', 'Resource locks'], why: 'It estimates planned services.' },
+        { label: 'Alert on spend', a: ['Budgets in Cost Management', 'Azure DNS', 'Azure Files', 'Azure Migrate'], why: 'Budgets alert on thresholds.' },
+        { label: 'Metrics and alerts for resources', a: ['Azure Monitor', 'Azure Policy', 'Azure Advisor', 'Tags'], why: 'Monitor collects telemetry.' },
+        { label: 'Know about regional outages', a: ['Azure Service Health', 'Azure Migrate', 'Resource locks', 'Azure Files'], why: 'Personalized health.' }
+      ]
+    },
+    {
+      t: 1, title: 'Highly available and scalable', brief: 'Keep an app running through datacenter failure and traffic spikes.',
+      slots: [
+        { label: 'Survive a datacenter failure', a: ['Availability zones', 'One VM in one zone', 'A resource lock', 'A tag'], why: 'Zones are separate datacenters.' },
+        { label: 'Handle traffic spikes', a: ['Autoscale / Virtual Machine Scale Sets', 'A single large VM', 'Azure Policy', 'Azure Advisor'], why: 'Elasticity matches demand.' },
+        { label: 'Spread incoming requests', a: ['Azure Load Balancer', 'Azure Files', 'Azure Migrate', 'Resource locks'], why: 'Distributes traffic.' }
+      ]
+    }
+  ]
+};
+
+</script>
+<script>window.CONTENT.bank={"mc":[{"t":1,"q":"Which cloud deployment model uses infrastructure owned by a provider and shared among customers?","o":["Public cloud","Private cloud","Hybrid cloud","On-premises"],"a":[0],"why":"Public cloud is provider-owned and multi-tenant.","fx":0},{"t":1,"q":"A company keeps sensitive systems on-premises and runs web front ends in Azure. Which model is this?","o":["Public cloud only","SaaS","Hybrid cloud","Private cloud only"],"a":[2],"why":"Hybrid combines both.","fx":0},{"t":1,"q":"Which is an advantage of consumption-based pricing?","o":["Prices never change","You buy hardware up front","You pay for peak capacity all year","You pay only for resources you use"],"a":[3],"why":"Pay-as-you-go.","fx":0},{"t":1,"q":"Which expense type describes buying servers for your own datacenter?","o":["Consumption","Subscription","Operational expenditure (OpEx)","Capital expenditure (CapEx)"],"a":[3],"why":"CapEx is up-front spend on assets.","fx":0},{"t":1,"q":"Which expense type describes paying monthly for Azure VMs by the hour?","o":["Depreciation","Capital expenditure (CapEx)","Operational expenditure (OpEx)","Asset purchase"],"a":[2],"why":"OpEx is pay as you go.","fx":0},{"t":1,"q":"What does scalability allow you to do?","o":["Guarantee zero downtime","Remove the need for security","Increase or decrease resources to meet demand","Avoid paying for storage"],"a":[2],"why":"Vertical or horizontal scaling.","fx":0},{"t":1,"q":"What is vertical scaling?","o":["Deleting unused VMs","Moving to another region","Adding CPU or memory to an existing VM","Adding more VM instances"],"a":[2],"why":"Scale up/down.","fx":0},{"t":1,"q":"What is horizontal scaling?","o":["Renaming a resource","Adding or removing instances","Changing storage tier","Making one VM bigger"],"a":[1],"why":"Scale out/in.","fx":0},{"t":1,"q":"Which service model gives you the most control of the operating system?","o":["PaaS","IaaS","SaaS","FaaS only"],"a":[1],"why":"IaaS.","fx":0},{"t":1,"q":"Which model lets developers deploy code without managing the OS or servers?","o":["IaaS","Colocation","PaaS","On-premises"],"a":[2],"why":"Platform as a Service.","fx":0},{"t":1,"q":"Which is an example of SaaS?","o":["Azure Virtual Network","Azure Virtual Machines","Microsoft 365","Azure Blob Storage"],"a":[2],"why":"Finished software.","fx":0},{"t":1,"q":"Which is always the customer's responsibility regardless of service model?","o":["Information and data","Physical network","Datacenter power","Physical hosts"],"a":[0],"why":"Data, endpoints, accounts and access.","fx":0},{"t":1,"q":"What does 'reliability' mean as a cloud benefit?","o":["Costs are fixed","Software never updates","The system recovers from failures and keeps running","Hardware is on-premises"],"a":[2],"why":"Resilience.","fx":0},{"t":1,"q":"What does predictability in the cloud include?","o":["Free services","No regional differences","Zero latency always","Performance and cost predictability"],"a":[3],"why":"Both can be forecast.","fx":0},{"t":1,"q":"Which is a serverless compute example?","o":["Azure Bastion","Azure Functions","Azure Virtual Machines","Azure DNS"],"a":[1],"why":"Event-driven, no servers to manage.","fx":0},{"t":2,"q":"What is an Azure region?","o":["A billing account","A single server rack","A subscription","A geographic area containing one or more datacenters"],"a":[3],"why":"Regions hold the datacenters.","fx":0},{"t":2,"q":"What is an availability zone?","o":["A pair of regions","A virtual network","A billing boundary","A physically separate location within a region"],"a":[3],"why":"Independent power, cooling and networking.","fx":0},{"t":2,"q":"What are region pairs used for?","o":["Cost management","Tagging","Identity sync","Disaster recovery and replication within a geography"],"a":[3],"why":"Pairs are in the same geography.","fx":0},{"t":2,"q":"What is the hierarchy from top to bottom?","o":["Resource group, subscription, resource, region","Management group, subscription, resource group, resource","Region, resource, subscription, group","Subscription, management group, resource, resource group"],"a":[1],"why":"Scopes inherit downward.","fx":0},{"t":2,"q":"What is a resource group?","o":["A physical datacenter","A billing invoice","A virtual network","A logical container for related Azure resources"],"a":[3],"why":"Used to manage lifecycle together.","fx":0},{"t":2,"q":"What is an Azure subscription?","o":["A DNS zone","A type of VM","A physical region","A billing and access boundary for resources"],"a":[3],"why":"Linked to an account.","fx":0},{"t":2,"q":"Which service provides virtual machines that automatically scale out and in?","o":["Azure Bastion","Virtual Machine Scale Sets","Azure Files","Availability sets"],"a":[1],"why":"Scale sets autoscale.","fx":0},{"t":2,"q":"What does an availability set protect against?","o":["Region-wide outages","Accidental deletion","Hardware failures and planned maintenance within a datacenter","Billing overspend"],"a":[2],"why":"Spreads VMs across fault and update domains.","fx":0},{"t":2,"q":"Which Azure compute option is best for running a web app PaaS?","o":["Azure Files","Azure DNS","Azure App Service","Azure Bastion"],"a":[2],"why":"Managed hosting.","fx":0},{"t":2,"q":"Which Azure service lets you run containers without managing infrastructure?","o":["Azure Bastion","Azure Advisor","Azure Virtual Machines","Azure Container Instances"],"a":[3],"why":"Serverless containers.","fx":0},{"t":2,"q":"Which service is managed Kubernetes?","o":["Azure Container Instances","Azure Kubernetes Service","Azure Files","Azure Functions"],"a":[1],"why":"AKS.","fx":0},{"t":2,"q":"Which service provides virtual desktops hosted in Azure?","o":["Azure Advisor","Azure Bastion","Azure DNS","Azure Virtual Desktop"],"a":[3],"why":"AVD.","fx":0},{"t":2,"q":"Which is a VNet feature that connects two virtual networks?","o":["Azure Policy","Tags","Virtual network peering","Resource locks"],"a":[2],"why":"Peering links VNets privately.","fx":0},{"t":2,"q":"Which service provides a private, dedicated connection from on-premises to Azure?","o":["VPN Gateway","ExpressRoute","Azure Bastion","Azure DNS"],"a":[1],"why":"Does not traverse the public internet.","fx":0},{"t":2,"q":"Which service creates an encrypted tunnel over the public internet to Azure?","o":["Azure Policy","ExpressRoute","VPN Gateway","Azure Files"],"a":[2],"why":"Site-to-site VPN.","fx":0},{"t":2,"q":"Which service filters network traffic to and from Azure resources by rules?","o":["Azure Advisor","Azure Policy","Network security group","Azure Monitor"],"a":[2],"why":"NSGs have inbound and outbound rules.","fx":0},{"t":2,"q":"Which service balances traffic at layer 4?","o":["Azure DNS","Azure Load Balancer","Azure Front Door","Application Gateway"],"a":[1],"why":"Application Gateway is layer 7.","fx":0},{"t":2,"q":"Which service hosts DNS domains in Azure?","o":["Azure DNS","Azure Front Door","Azure Bastion","Azure Files"],"a":[0],"why":"DNS zones.","fx":0},{"t":2,"q":"Which Azure Storage option is for unstructured object data?","o":["Queue Storage","Table Storage","Azure Files","Blob Storage"],"a":[3],"why":"Blob.","fx":0},{"t":2,"q":"Which storage access tier has the lowest storage cost but highest access cost for rarely accessed data?","o":["Cool","Premium","Archive","Hot"],"a":[2],"why":"Archive requires rehydration.","fx":0},{"t":2,"q":"Which storage redundancy option copies data three times in a single datacenter?","o":["Read-access GRS","Locally redundant storage (LRS)","Geo-redundant storage (GRS)","Zone-redundant storage (ZRS)"],"a":[1],"why":"LRS is the cheapest.","fx":0},{"t":2,"q":"Which storage redundancy option replicates data to a secondary region?","o":["Geo-redundant storage (GRS)","LRS","None","ZRS"],"a":[0],"why":"GRS copies to the paired region.","fx":0},{"t":2,"q":"Which redundancy option replicates across availability zones in one region?","o":["LRS","RA-GRS","GRS","Zone-redundant storage (ZRS)"],"a":[3],"why":"ZRS spans zones.","fx":0},{"t":2,"q":"Which tool copies data to Azure Storage from the command line?","o":["Azure Advisor","Azure Policy","Azure Bastion","AzCopy"],"a":[3],"why":"AzCopy is a command-line utility.","fx":0},{"t":2,"q":"Which service moves large data offline using a physical device?","o":["Azure DNS","Azure Data Box","AzCopy","Azure Advisor"],"a":[1],"why":"Shippable storage devices.","fx":0},{"t":2,"q":"Which database service is a globally distributed NoSQL database?","o":["Azure Database for MySQL","Azure Synapse","Azure SQL Database","Azure Cosmos DB"],"a":[3],"why":"Multi-model, multi-region.","fx":0},{"t":2,"q":"Which service is a managed relational database based on SQL Server?","o":["Azure Queue","Azure Blob Storage","Azure Cosmos DB","Azure SQL Database"],"a":[3],"why":"PaaS.","fx":0},{"t":2,"q":"Which service migrates databases to Azure?","o":["Azure Policy","Azure Bastion","Azure Database Migration Service","Azure Advisor"],"a":[2],"why":"Minimal downtime.","fx":0},{"t":2,"q":"Which service is an analytics and data warehousing platform?","o":["Azure Synapse Analytics","Azure Bastion","Azure DNS","Azure Files"],"a":[0],"why":"Unified analytics.","fx":0},{"t":2,"q":"Which service connects and manages IoT devices?","o":["Azure Bastion","Azure Files","Azure DNS","Azure IoT Hub"],"a":[3],"why":"IoT messaging.","fx":0},{"t":2,"q":"Which service lets you build and train machine learning models?","o":["Azure DNS","Azure Files","Azure Machine Learning","Azure Policy"],"a":[2],"why":"ML platform.","fx":0},{"t":2,"q":"What does Microsoft Entra ID provide?","o":["Container hosting","DNS hosting","Cloud-based identity and access management","Block storage"],"a":[2],"why":"Formerly Azure AD.","fx":0},{"t":2,"q":"What is multi-factor authentication?","o":["Using two usernames","Locking the account","Using a longer password","Requiring two or more verification methods"],"a":[3],"why":"Something you know, have or are.","fx":0},{"t":2,"q":"What is single sign-on?","o":["A second factor","Sign in once to access multiple applications","A password reset","A VPN type"],"a":[1],"why":"Reduces repeated prompts.","fx":0},{"t":2,"q":"What does passwordless authentication use?","o":["No authentication","Something like biometrics or a security key","Weak passwords","Shared passwords"],"a":[1],"why":"Windows Hello, FIDO2, Authenticator.","fx":0},{"t":2,"q":"What does Conditional Access do?","o":["Apply access decisions based on signals like user, device and location","Encrypt disks","Assign tags","Estimate costs"],"a":[0],"why":"Part of Entra.","fx":0},{"t":2,"q":"What is defense in depth?","o":["Disabling logging","Using only passwords","Layering multiple security protections","Using one strong firewall"],"a":[2],"why":"Physical, identity, perimeter, network, compute, application, data.","fx":0},{"t":2,"q":"What is the Zero Trust principle?","o":["Use one password","Trust everything inside the network","Disable MFA","Verify explicitly and never assume trust"],"a":[3],"why":"Assume breach.","fx":0},{"t":2,"q":"Which service stores secrets, keys and certificates?","o":["Azure DNS","Azure Files","Azure Key Vault","Azure Advisor"],"a":[2],"why":"Centralized secrets management.","fx":0},{"t":2,"q":"Which service protects against DDoS attacks on Azure resources?","o":["Azure DDoS Protection","Azure Files","Azure Advisor","Azure Policy"],"a":[0],"why":"Protects public IPs.","fx":0},{"t":2,"q":"Which service provides a firewall as a managed service?","o":["Azure Monitor","Azure Firewall","Azure Policy","Azure Advisor"],"a":[1],"why":"Network-level managed firewall.","fx":0},{"t":3,"q":"Which tool is used to estimate costs for planned Azure services?","o":["Azure Advisor","Azure Monitor","Cost Management","Pricing calculator"],"a":[3],"why":"Estimates before you deploy.","fx":0},{"t":3,"q":"Which tool compares on-premises cost with Azure?","o":["Azure Bastion","TCO calculator","Azure Policy","Pricing calculator"],"a":[1],"why":"Total cost of ownership.","fx":0},{"t":3,"q":"Which factor can affect the cost of an Azure resource?","o":["The browser used","Only the logo","Region, resource type and usage","Only the resource name"],"a":[2],"why":"Prices vary by region and size.","fx":0},{"t":3,"q":"What is a benefit of Azure Reservations?","o":["Unlimited scaling","No billing","Discounted pricing for one- or three-year commitments","Free storage forever"],"a":[2],"why":"Commit for savings.","fx":0},{"t":3,"q":"What are tags used for?","o":["Organizing resources and tracking costs","Encrypting data","Routing traffic","Authenticating users"],"a":[0],"why":"Name/value pairs.","fx":0},{"t":3,"q":"What does Azure Policy do?","o":["Host VMs","Provide user sign-in","Send email","Enforce standards and assess compliance"],"a":[3],"why":"Rules on resource properties.","fx":0},{"t":3,"q":"What is the difference between Azure Policy and RBAC?","o":["Policy controls users; RBAC controls resources","Policy controls what resources can be; RBAC controls what users can do","RBAC controls costs only","They are identical"],"a":[1],"why":"Resource rules vs user permissions.","fx":0},{"t":3,"q":"Which RBAC role can manage access for other users?","o":["Backup Operator","Reader","Contributor","Owner"],"a":[3],"why":"Owner can assign roles.","fx":0},{"t":3,"q":"Which RBAC role can create and manage resources but cannot grant access?","o":["Owner","Contributor","Tag Contributor","Reader"],"a":[1],"why":"No role assignment.","fx":0},{"t":3,"q":"Which lock type prevents deletion but allows changes?","o":["ReadOnly","Tag lock","CanNotDelete","Policy deny"],"a":[2],"why":"ReadOnly blocks changes too.","fx":0},{"t":3,"q":"Which feature organizes subscriptions into a hierarchy?","o":["Locks","Tags","Management groups","Resource groups"],"a":[2],"why":"Policies inherit down.","fx":0},{"t":3,"q":"Which service helps you meet compliance by providing governance of data?","o":["Azure DNS","Microsoft Purview","Azure Bastion","Azure Files"],"a":[1],"why":"Data governance.","fx":0},{"t":3,"q":"Where can you find Microsoft's compliance documentation?","o":["Azure Advisor","Service Trust Portal","Azure Policy","Azure Bastion"],"a":[1],"why":"Audit reports and certifications.","fx":0},{"t":3,"q":"Which tool provides personalized recommendations on cost, security, reliability, performance and operational excellence?","o":["Azure Monitor","Azure Arc","Azure Policy","Azure Advisor"],"a":[3],"why":"Five categories.","fx":0},{"t":3,"q":"Which service tells you about outages affecting your resources?","o":["Azure Monitor metrics only","Azure Advisor","Azure Service Health","Cost Management"],"a":[2],"why":"Personalized.","fx":0},{"t":3,"q":"Which service collects and analyzes telemetry from resources?","o":["Azure Policy","Azure Migrate","Azure Monitor","Azure Bastion"],"a":[2],"why":"Metrics and logs.","fx":0},{"t":3,"q":"Which feature in Azure Monitor lets you query logs?","o":["Azure Bastion","Azure DNS","Azure Policy","Log Analytics"],"a":[3],"why":"KQL queries.","fx":0},{"t":3,"q":"Which tool gives a secure score and recommendations for security posture?","o":["Azure Arc","Microsoft Defender for Cloud","Azure Advisor","Azure Migrate"],"a":[1],"why":"Formerly Security Center.","fx":0},{"t":3,"q":"Which tool manages Azure with a web interface?","o":["Azure CLI","Azure PowerShell","ARM templates","Azure portal"],"a":[3],"why":"Graphical, browser-based.","fx":0},{"t":3,"q":"Which tool provides a browser-based command line with Bash or PowerShell?","o":["Azure Arc","Azure Advisor","Azure Cloud Shell","Azure Bastion"],"a":[2],"why":"Authenticated in the portal.","fx":0},{"t":3,"q":"Which feature extends Azure management to servers outside Azure?","o":["Azure DNS","Azure Files","Azure Bastion","Azure Arc"],"a":[3],"why":"Hybrid and multicloud.","fx":0},{"t":3,"q":"What is infrastructure as code?","o":["Writing application code","Manual portal clicks","Managing infrastructure through declarative definitions","Phone support","Hardware setup"],"a":[2],"why":"ARM templates and Bicep.","fx":0},{"t":3,"q":"What is Bicep?","o":["A firewall","A VM size","A declarative language for deploying Azure resources","A storage tier"],"a":[2],"why":"Simpler syntax over ARM.","fx":0},{"t":3,"q":"Which service helps you create and manage a CI/CD pipeline?","o":["Azure Bastion","Azure Files","Azure DNS","Azure DevOps or GitHub Actions"],"a":[3],"why":"Automation of build and deploy.","fx":0},{"t":3,"q":"What is the SLA percentage commonly associated with higher availability?","o":["99.99%","90%","50%","99%"],"a":[0],"why":"More nines mean less downtime.","fx":0},{"t":3,"q":"What happens to composite SLA when you combine services in series?","o":["It stays the same","It becomes 100%","It is the product of the individual SLAs, so it decreases","It increases"],"a":[2],"why":"Multiply the percentages.","fx":0},{"t":3,"q":"Which support plan source is included in every Azure subscription?","o":["Premier","Basic support (billing and subscription management)","Unified","ProDirect"],"a":[1],"why":"Technical support requires a paid plan.","fx":0},{"t":3,"q":"What is a Free account's credit and purpose?","o":["Billing invoices","Permanent free VMs of any size","Explore Azure with free credit and free services","Unlimited production use"],"a":[2],"why":"A time-limited credit plus always-free services.","fx":0}],"tf":[]};</script>
+<script>
+/* Exam arcade engine: hub, progress, and the game modes.
+ * Reads window.CONTENT (a content pack, see games/<exam>/content/pack.js).
+ * window.Shell (shell.js) is needed only by packs that include Terminal Lab missions. */
+(function () {
+  'use strict';
+  var C = window.CONTENT, TOPICS = C.topics, view = document.getElementById('view');
+  ['typed', 'tf', 'pairs', 'tree', 'missions', 'scenarios', 'sorters', 'builds'].forEach(function (k) { C[k] = C[k] || []; });
+  C.meta.games = C.meta.games || ['lab', 'quest', 'blitz', 'match', 'tree'];
+  var KEY = C.meta.storageKey;
+  var BANK = { mc: [], tf: [] }, bankError = false;
+  var cleanup = function () {};
+
+  /* ---------- state ---------- */
+  function blank() { return { xp: 0, hist: {}, missions: {}, best: {} }; }
+  function load() {
+    try { var s = JSON.parse(localStorage.getItem(KEY)); if (s && typeof s === 'object') return Object.assign(blank(), s); } catch (e) {}
+    return blank();
+  }
+  var S = load();
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+  function addXP(n) { S.xp += n; save(); renderTop(); }
+  function record(topic, ok) {
+    if (!topic) return;
+    var a = (S.hist[topic] || []).concat(ok ? 1 : 0); S.hist[topic] = a.slice(-30); save();
+  }
+  function readiness(t) {
+    var a = S.hist[t] || [];
+    if (a.length < 5) return null;
+    return Math.round(100 * a.reduce(function (s, v) { return s + v; }, 0) / a.length);
+  }
+  function setBest(k, v) { var isNew = v > (S.best[k] || 0); if (isNew) { S.best[k] = v; save(); } return isNew; }
+
+  var RANKS = [[0, 'Fresh install'], [150, 'Shell scout'], [400, 'Terminal tinkerer'], [800, 'Junior sysadmin'], [1500, 'Root candidate'], [2600, 'Kernel whisperer']];
+  function rankInfo() {
+    var i = 0; RANKS.forEach(function (r, k) { if (S.xp >= r[0]) i = k; });
+    var next = RANKS[i + 1];
+    return { name: RANKS[i][1], from: RANKS[i][0], to: next ? next[0] : null, nextName: next ? next[1] : null };
+  }
+
+  /* ---------- helpers ---------- */
+  function el(tag, props) {
+    var e = document.createElement(tag), kids = Array.prototype.slice.call(arguments, 2), k;
+    props = props || {};
+    for (k in props) {
+      if (k === 'class') e.className = props[k];
+      else if (k === 'html') e.innerHTML = props[k];
+      else if (k.slice(0, 2) === 'on') e.addEventListener(k.slice(2), props[k]);
+      else if (props[k] === true) e.setAttribute(k, '');
+      else if (props[k] !== false && props[k] != null) e.setAttribute(k, props[k]);
+    }
+    (function add(list) {
+      list.forEach(function (c) {
+        if (c == null || c === false) return;
+        if (Array.isArray(c)) add(c); else e.appendChild(c.nodeType ? c : document.createTextNode(c));
+      });
+    })(kids);
+    return e;
+  }
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function fmt(s) { return esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\n/g, '<br>'); }
+  function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function forTopic(arr, t) { return t ? arr.filter(function (x) { return x.t === t; }) : arr; }
+  function topicName(id) { var t = TOPICS.filter(function (x) { return x.id === id; })[0]; return t ? t.name : ''; }
+  function listen(target, type, fn) { target.addEventListener(type, fn); var old = cleanup; cleanup = function () { target.removeEventListener(type, fn); old(); }; }
+  function every(ms, fn) { var id = setInterval(fn, ms), old = cleanup; cleanup = function () { clearInterval(id); old(); }; }
+  function later(ms, fn) { var id = setTimeout(fn, ms), old = cleanup; cleanup = function () { clearTimeout(id); old(); }; }
+  function norm(s) { return String(s).trim().replace(/\s+/g, ' ').replace(/\/(?=\s|$)/g, function (m, off, str) { return off === 0 ? m : ''; }); }
+  function pct(a, b) { return b ? Math.round(100 * a / b) : 0; }
+  function go(h) { if (location.hash === '#' + h) route(); else location.hash = h; }
+
+  /* ---------- top bar ---------- */
+  function renderTop() {
+    var r = rankInfo(), box = document.getElementById('rank');
+    if (!box) return;
+    var span = r.to ? (S.xp - r.from) / (r.to - r.from) : 1;
+    box.innerHTML = '<span class="rank-name">' + esc(r.name) + '</span><span class="rank-xp">' + S.xp + ' XP' + (r.to ? ' / ' + r.to : '') + '</span>' +
+      '<span class="xpbar" role="img" aria-label="Progress to ' + esc(r.nextName || 'top rank') + '"><i style="width:' + Math.round(span * 100) + '%"></i></span>';
+  }
+
+  /* ---------- routing ---------- */
+  var ALL = { lab: labList, quest: questStart, blitz: blitzStart, match: matchStart, tree: treeStart, scenario: scenarioStart, sorter: sorterStart, build: buildStart };
+  var ROUTES = { home: home };
+  C.meta.games.forEach(function (g) { ROUTES[g] = ALL[g]; });
+  function route() {
+    cleanup(); cleanup = function () {};
+    var r = (location.hash || '#home').slice(1);
+    (ROUTES[r] || home)();
+    window.scrollTo(0, 0);
+    document.title = (r === 'home' || !ROUTES[r] ? '' : GAMES[r].title + ' - ') + C.meta.title;
+    renderTop();
+  }
+  window.addEventListener('hashchange', route);
+
+  /* ---------- game catalogue ---------- */
+  var GAMES = {
+    lab: { cmd: 'lab(1)', title: 'Terminal Lab', blurb: 'A real-feeling shell. Finish missions by changing the filesystem, then the lab checks the result, not your exact keystrokes.', tag: function () { return C.missions.length + ' missions'; }, wide: true },
+    quest: { cmd: 'quest(1)', title: 'Quiz Quest', blurb: 'Ten questions, three lives, streak bonuses. Single answer, select-all and type-it questions like the real exam.', tag: function () { return (BANK.mc.length + C.typed.length) + ' questions'; } },
+    blitz: { cmd: 'blitz(1)', title: 'True/False Blitz', blurb: 'Sixty seconds on the clock. Right answers build a streak, wrong ones cost five seconds.', tag: function () { return (BANK.tf.length + C.tf.length) + ' statements'; } },
+    match: { cmd: 'match(1)', title: 'Match Rush', blurb: 'Pair each command or term with what it does. Three rounds against the clock.', tag: function () { return C.pairs.length + ' pairs'; } },
+    tree: { cmd: 'tree(1)', title: 'Tree Hunt', blurb: 'Which directory holds it? Fifteen seconds a question to learn the filesystem layout.', tag: function () { return C.tree.length + ' places'; } },
+    scenario: { cmd: 'scenario(1)', title: 'Pick the Service', blurb: 'A short real-world situation and four possible answers. Choose what fits before the timer runs out.', tag: function () { return C.scenarios.length + ' scenarios'; } },
+    sorter: { cmd: 'sort(1)', title: 'Sorter', blurb: 'Drop each item into the right bucket, fast. Builds the instant recognition the exam rewards.', tag: function () { return sorterItems().length + ' items'; } },
+    build: { cmd: 'build(1)', title: 'Build It', blurb: 'Design a small architecture by choosing the right service for every layer, then see what each choice gets right.', tag: function () { return C.builds.length + ' designs'; } }
+  };
+  Object.keys(C.meta.gameText || {}).forEach(function (k) { if (GAMES[k]) Object.assign(GAMES[k], C.meta.gameText[k]); });
+  var NUM = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'];
+
+  /* ---------- hub ---------- */
+  function home() {
+    var rows = TOPICS.map(function (t) {
+      var r = readiness(t.id);
+      return el('div', { class: 'ready-row' },
+        el('div', { class: 'ready-name' }, el('b', null, t.name), el('span', null, t.long)),
+        el('div', { class: 'meter', role: 'img', 'aria-label': t.name + ' readiness ' + (r == null ? 'not enough data' : r + ' percent') }, el('i', { class: r == null ? '' : r >= 80 ? 'ok' : r >= 60 ? 'mid' : 'low', style: 'width:' + (r == null ? 0 : r) + '%' })),
+        el('div', { class: 'ready-val' }, r == null ? 'no data' : r + '%'));
+    });
+    var cards = C.meta.games.map(function (id) {
+      var g = GAMES[id];
+      return el('a', { class: 'card' + (g.wide ? ' wide' : ''), href: '#' + id },
+        el('span', { class: 'cmd' }, g.cmd),
+        el('h3', null, g.title),
+        el('p', null, g.blurb),
+        el('span', { class: 'card-foot' }, el('span', { class: 'tag' }, g.tag()), el('span', { class: 'go' }, 'Play')));
+    });
+    view.replaceChildren(
+      el('section', { class: 'hero' },
+        el('p', { class: 'manhead', 'aria-hidden': 'true' }, el('span', null, 'ARCADE(7)'), el('span', null, C.meta.exam), el('span', null, 'ARCADE(7)')),
+        el('h1', null, 'Drill the exam ' + NUM[C.meta.games.length] + ' different ways'),
+        el('p', { class: 'lede' }, 'Pick whichever game suits your mood. Every answer feeds the readiness bars, so you can see which of the ' + NUM[TOPICS.length] + ' exam ' + (C.meta.topicWord || 'topics') + ' still needs work.')),
+      el('section', { class: 'panel' },
+        el('h2', null, 'Readiness by topic'),
+        el('div', { class: 'ready' }, rows),
+        el('p', { class: 'note' }, 'Based on your last 30 answers per topic. A bar appears after five answers. Aim for 80% or more in every ' + (C.meta.topicWord === 'domains' ? 'domain' : 'topic') + '.')),
+      el('section', { class: 'cards', 'aria-label': 'Games' }, cards),
+      el('footer', { class: 'foot' },
+        el('span', null, 'Progress is saved in this browser only.'),
+        resetButton()));
+  }
+  function resetButton() {
+    var armed = false, b = el('button', { class: 'ghost', type: 'button' }, 'Reset progress');
+    b.addEventListener('click', function () {
+      if (!armed) { armed = true; b.textContent = 'Click again to erase everything'; b.classList.add('danger'); setTimeout(function () { armed = false; b.textContent = 'Reset progress'; b.classList.remove('danger'); }, 3500); return; }
+      S = blank(); save(); route();
+    });
+    return b;
+  }
+
+  /* ---------- shared start screen ---------- */
+  function startScreen(id, o) {
+    var g = GAMES[id], topic = 0;
+    var chips = [{ id: 0, name: 'All topics' }].concat(TOPICS).map(function (t) {
+      var b = el('button', { class: 'chip' + (t.id === 0 ? ' on' : ''), type: 'button', 'aria-pressed': t.id === 0 ? 'true' : 'false' }, t.name);
+      b.addEventListener('click', function () {
+        topic = t.id;
+        chips.forEach(function (c) { c.classList.remove('on'); c.setAttribute('aria-pressed', 'false'); });
+        b.classList.add('on'); b.setAttribute('aria-pressed', 'true'); upd();
+      });
+      return b;
+    });
+    var info = el('p', { class: 'note' });
+    function upd() { var n = o.count(topic); info.textContent = n + ' ' + o.unit + ' in this selection' + (S.best[id] ? '. Your best: ' + S.best[id] + '.' : '.'); startBtn.disabled = n < o.min; }
+    var startBtn = el('button', { class: 'btn', type: 'button', onclick: function () { o.begin(topic); } }, 'Start');
+    view.replaceChildren(
+      el('a', { class: 'back', href: '#home' }, '\u2190 All games'),
+      el('section', { class: 'panel start' },
+        el('span', { class: 'cmd' }, g.cmd),
+        el('h1', null, g.title),
+        el('p', { class: 'lede' }, g.blurb),
+        el('ul', { class: 'rules' }, o.rules.map(function (r) { return el('li', null, r); })),
+        el('h2', { class: 'small' }, 'Topic'),
+        el('div', { class: 'chips', role: 'group', 'aria-label': 'Topic filter' }, chips),
+        info,
+        startBtn));
+    upd();
+    startBtn.focus();
+  }
+
+  /* ---------- multiple-choice engine (Quest and Tree Hunt) ---------- */
+  function buildItem(x, kind) {
+    if (kind === 'typed') return { kind: 'typed', t: x.t, q: x.q, ok: x.ok, why: x.why };
+    var order = x.o.map(function (_, i) { return i; });
+    if (!x.fx) order = shuffle(order);
+    return { kind: x.a.length > 1 ? 'multi' : 'single', t: x.t, q: x.q, opts: order.map(function (i) { return x.o[i]; }), right: order.map(function (i) { return x.a.indexOf(i) > -1; }), why: x.why };
+  }
+  function runChoice(cfg) {
+    var N = cfg.items.length, st = { i: 0, lives: cfg.lives, streak: 0, best: 0, ok: 0, xp: 0, missed: [] };
+    var locked = false, tickT = 0, t0 = 0, qOff = [];
+    function offQ() { qOff.forEach(function (f) { f(); }); qOff = []; clearInterval(tickT); }
+    function qlisten(t, type, fn) { t.addEventListener(type, fn); qOff.push(function () { t.removeEventListener(type, fn); }); }
+    var prevCleanup = cleanup; cleanup = function () { offQ(); prevCleanup(); };
+
+    function hud() {
+      var h = el('div', { class: 'hud' }, el('span', { class: 'pill' }, 'Question ' + (st.i + 1) + ' of ' + N));
+      if (cfg.lives) { var hearts = el('span', { class: 'hearts', 'aria-label': st.lives + ' lives left' }); for (var k = 0; k < cfg.lives; k++) hearts.appendChild(el('i', { class: k < st.lives ? 'on' : '' })); h.appendChild(hearts); }
+      h.appendChild(el('span', { class: 'pill streak' + (st.streak >= 3 ? ' hot' : '') }, 'Streak ' + st.streak));
+      h.appendChild(el('span', { class: 'pill' }, '+' + st.xp + ' XP'));
+      return h;
+    }
+
+    function ask() {
+      offQ(); locked = false;
+      var it = cfg.items[st.i], chosen = [], answerBtn = null, input = null, fb = el('div', { class: 'fb', hidden: true, role: 'status' }), timerBar = null;
+      var optsBox = el('div', { class: 'opts' + (cfg.mono ? ' mono' : '') });
+      var wrap = el('section', { class: 'panel qpanel' }, hud());
+      if (cfg.perQ) { timerBar = el('div', { class: 'timer' }, el('i')); wrap.appendChild(timerBar); }
+      wrap.appendChild(el('h2', { class: 'q', html: fmt(it.q) }));
+      var hint = it.kind === 'multi' ? 'Select all that apply (' + it.right.filter(Boolean).length + ' correct).' : it.kind === 'typed' ? 'Type your answer exactly, then press Enter.' : '';
+      if (hint) wrap.appendChild(el('p', { class: 'note' }, hint));
+
+      function finish(correct, userText) {
+        if (locked) return; locked = true; clearInterval(tickT);
+        if (correct) { st.ok++; st.streak++; st.best = Math.max(st.best, st.streak); }
+        else { st.streak = 0; if (cfg.lives) st.lives--; st.missed.push({ it: it, user: userText }); }
+        record(it.t, correct);
+        var gain = correct ? cfg.xp(st, t0 ? Math.max(0, cfg.perQ - (Date.now() - t0) / 1000) : 0) : 0;
+        st.xp += gain; if (gain) addXP(gain);
+        var right = it.kind === 'typed' ? it.ok[0] : it.opts.filter(function (_, i) { return it.right[i]; }).join('  +  ').replace(/`/g, '');
+        fb.hidden = false; fb.className = 'fb ' + (correct ? 'good' : 'bad');
+        fb.innerHTML = '<b>' + (correct ? 'Correct' + (gain ? ' +' + gain + ' XP' : '') : (userText === '' || userText == null ? 'Time is up' : 'Not quite')) + '</b>' +
+          (correct ? '' : '<span class="ans">Answer: ' + (it.kind === 'typed' || cfg.mono ? '<code>' + esc(right) + '</code>' : esc(right)) + '</span>') +
+          (it.why ? '<span class="why">' + fmt(it.why) + '</span>' : '');
+        var dead = cfg.lives && st.lives <= 0, last = st.i === N - 1;
+        var nb = el('button', { class: 'btn', type: 'button', onclick: next }, dead || last ? 'See results' : 'Next question');
+        fb.appendChild(nb); nb.focus();
+        function next() { if (dead || last) return done(dead); st.i++; ask(); }
+        var armedAt = e0stamp(); qlisten(document, 'keydown', function h(e) { if (e.key === 'Enter' && e.target.tagName !== 'BUTTON' && e.target.tagName !== 'INPUT' && e.timeStamp > armedAt) { e.preventDefault(); next(); } });
+        Array.prototype.forEach.call(optsBox.children, function (b) { b.disabled = true; });
+        if (answerBtn) answerBtn.disabled = true;
+        if (input) input.disabled = true;
+        // refresh HUD numbers
+        wrap.replaceChild(hud(), wrap.firstChild);
+      }
+
+      if (it.kind === 'typed') {
+        input = el('input', { class: 'typed', type: 'text', id: 'typed-answer', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', 'aria-label': 'Your answer' });
+        answerBtn = el('button', { class: 'btn', type: 'button' }, 'Check');
+        var submit = function () { var v = norm(input.value); if (!v) return; finish(it.ok.some(function (o) { return norm(o) === v; }), v); };
+        answerBtn.addEventListener('click', submit);
+        input.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); submit(); } });
+        wrap.appendChild(el('div', { class: 'typed-row' }, input, answerBtn));
+        setTimeout(function () { input.focus(); }, 0);
+      } else {
+        it.opts.forEach(function (text, i) {
+          var b = el('button', { class: 'opt', type: 'button', 'aria-pressed': it.kind === 'multi' ? 'false' : null },
+            el('kbd', null, String(i + 1)), el('span', { html: cfg.mono ? '<code>' + esc(text) + '</code>' : fmt(text) }));
+          b.addEventListener('click', function () { pick(i); });
+          optsBox.appendChild(b);
+        });
+        wrap.appendChild(optsBox);
+        if (it.kind === 'multi') {
+          answerBtn = el('button', { class: 'btn', type: 'button', disabled: true, onclick: function () { grade(); } }, 'Check answer');
+          wrap.appendChild(answerBtn);
+        }
+        qlisten(document, 'keydown', function (e) {
+          if (locked || e.target.tagName === 'INPUT') return;
+          var n = parseInt(e.key, 10);
+          if (n >= 1 && n <= it.opts.length) { e.preventDefault(); pick(n - 1); }
+          else if (e.key === 'Enter' && it.kind === 'multi' && chosen.length) { e.preventDefault(); grade(); }
+        });
+      }
+      function pick(i) {
+        if (locked) return;
+        if (it.kind === 'single') { mark([i]); finish(it.right[i], it.opts[i]); return; }
+        var at = chosen.indexOf(i); if (at > -1) chosen.splice(at, 1); else chosen.push(i);
+        Array.prototype.forEach.call(optsBox.children, function (b, k) { var on = chosen.indexOf(k) > -1; b.classList.toggle('sel', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+        answerBtn.disabled = !chosen.length;
+      }
+      function mark(sel) {
+        Array.prototype.forEach.call(optsBox.children, function (b, k) {
+          if (it.right[k]) b.classList.add('right'); else if (sel.indexOf(k) > -1) b.classList.add('wrong');
+        });
+      }
+      function grade() {
+        if (!chosen.length) return;
+        mark(chosen);
+        var ok = it.right.every(function (r, k) { return r === (chosen.indexOf(k) > -1); });
+        finish(ok, chosen.map(function (k) { return it.opts[k]; }).join(' + '));
+      }
+      if (cfg.perQ) {
+        t0 = Date.now();
+        tickT = setInterval(function () {
+          var left = cfg.perQ - (Date.now() - t0) / 1000;
+          timerBar.firstChild.style.width = Math.max(0, left / cfg.perQ * 100) + '%';
+          timerBar.classList.toggle('low', left < 5);
+          if (left <= 0) { mark([]); finish(false, ''); }
+        }, 100);
+      }
+      view.replaceChildren(wrap, fb);
+    }
+
+    function done(dead) {
+      offQ();
+      var perfect = st.ok === N, bonus = perfect ? 20 : 0;
+      if (bonus) addXP(bonus);
+      var score = st.ok * 10 + st.best * 2;
+      var isBest = setBest(cfg.key, score);
+      var missed = st.missed.map(function (m) {
+        var right = m.it.kind === 'typed' ? m.it.ok[0] : m.it.opts.filter(function (_, i) { return m.it.right[i]; }).join('  +  ').replace(/`/g, '');
+        return el('li', null, el('div', { class: 'mq', html: fmt(m.it.q) }), el('div', { class: 'ma' }, 'Answer: ', el('code', null, right)), m.it.why ? el('div', { class: 'mw', html: fmt(m.it.why) }) : null);
+      });
+      view.replaceChildren(el('section', { class: 'panel result' },
+        el('span', { class: 'cmd' }, dead ? 'out of lives' : perfect ? 'perfect run' : 'run complete'),
+        el('h1', null, st.ok + ' of ' + N + ' correct'),
+        el('div', { class: 'stats' },
+          stat('XP earned', '+' + (st.xp + bonus)), stat('Best streak', st.best), stat('Score', score + (isBest ? ' (new best)' : ''))),
+        bonus ? el('p', { class: 'note' }, 'Perfect run bonus: +20 XP.') : null,
+        missed.length ? el('div', null, el('h2', { class: 'small' }, 'Review what you missed'), el('ol', { class: 'review' }, missed)) : null,
+        el('div', { class: 'actions' }, el('button', { class: 'btn', type: 'button', onclick: route }, 'Play again'), el('a', { class: 'btn alt', href: '#home' }, 'All games'))));
+      window.scrollTo(0, 0);
+    }
+    ask();
+  }
+  function e0stamp() { return (window.performance && performance.now) ? performance.now() + 50 : 0; }
+  function stat(k, v) { return el('div', { class: 'stat' }, el('b', null, String(v)), el('span', null, k)); }
+
+  /* ---------- Quiz Quest ---------- */
+  function questStart() {
+    startScreen('quest', {
+      unit: 'questions', min: 4,
+      rules: ['Ten questions drawn from your chosen topic.', 'Three lives. A wrong answer costs one.', 'Keys 1 to 4 pick an answer, Enter moves on.', 'A perfect run earns a 20 XP bonus.'],
+      count: function (t) { return forTopic(BANK.mc, t).length + forTopic(C.typed, t).length; },
+      begin: function (t) {
+        var typed = shuffle(forTopic(C.typed, t)).slice(0, 2), mc = shuffle(forTopic(BANK.mc, t));
+        var items = shuffle(mc.slice(0, 10 - typed.length).map(function (x) { return buildItem(x); }).concat(typed.map(function (x) { return buildItem(x, 'typed'); })));
+        runChoice({ key: 'quest', items: items, lives: 3, perQ: 0, xp: function (st) { return 10 + Math.min(st.streak, 5) * 2; } });
+      }
+    });
+  }
+
+  /* ---------- Tree Hunt ---------- */
+  function treeStart() {
+    startScreen('tree', {
+      unit: 'places', min: 4,
+      rules: ['Ten prompts. Pick the directory that holds the thing described.', 'Fifteen seconds each. Faster answers earn more XP.', 'Wrong or late answers break your streak.'],
+      count: function (t) { return forTopic(C.tree, t).length; },
+      begin: function (t) {
+        var items = shuffle(forTopic(C.tree, t)).slice(0, 10).map(function (x) {
+          return buildItem({ t: x.t, q: x.q, o: x.a, a: [0], why: x.why, fx: 0 });
+        });
+        runChoice({ key: 'tree', items: items, lives: 0, perQ: 15, mono: true, xp: function (st, left) { return 8 + Math.round(7 * left / 15); } });
+      }
+    });
+  }
+
+  /* ---------- True/False Blitz ---------- */
+  function blitzStart() {
+    startScreen('blitz', {
+      unit: 'statements', min: 8,
+      rules: ['Sixty seconds. Judge each statement true or false.', 'Press T or the left arrow for true, F or the right arrow for false.', 'A wrong answer costs five seconds and breaks your streak.'],
+      count: function (t) { return forTopic(BANK.tf, t).length + forTopic(C.tf, t).length; },
+      begin: function (t) {
+        var pool = shuffle(forTopic(BANK.tf, t).concat(forTopic(C.tf, t))), i = 0, left = 60, ok = 0, bad = 0, streak = 0, best = 0, missed = [], over = false, last = null;
+        var qBox = el('h2', { class: 'q big' }), clock = el('span', { class: 'pill clock' }), info = el('span', { class: 'pill' }), strk = el('span', { class: 'pill streak' }),
+          flash = el('div', { class: 'flash', role: 'status' }), bar = el('div', { class: 'timer' }, el('i'));
+        var bT = el('button', { class: 'bigbtn tr', type: 'button', onclick: function () { answer(true); } }, el('kbd', null, 'T'), 'True');
+        var bF = el('button', { class: 'bigbtn fl', type: 'button', onclick: function () { answer(false); } }, el('kbd', null, 'F'), 'False');
+        view.replaceChildren(el('section', { class: 'panel qpanel' }, el('div', { class: 'hud' }, clock, info, strk), bar, qBox, el('div', { class: 'tfrow' }, bT, bF), flash));
+        function show() { var it = pool[i % pool.length]; qBox.innerHTML = fmt(it.q); }
+        function hudu() {
+          clock.textContent = Math.max(0, left).toFixed(1) + 's'; info.textContent = ok + ' correct'; strk.textContent = 'Streak ' + streak; strk.classList.toggle('hot', streak >= 3);
+          bar.firstChild.style.width = Math.max(0, left) / 60 * 100 + '%'; bar.classList.toggle('low', left < 10);
+        }
+        function answer(v) {
+          if (over) return;
+          var it = pool[i % pool.length], good = it.a === v;
+          record(it.t, good);
+          if (good) { ok++; streak++; best = Math.max(best, streak); flash.className = 'flash good'; flash.textContent = 'Correct'; }
+          else { bad++; streak = 0; left -= 5; missed.push(it); flash.className = 'flash bad'; flash.innerHTML = 'Wrong. It is <b>' + (it.a ? 'true' : 'false') + '</b>.' + (it.why ? ' ' + esc(it.why) : ''); }
+          i++; show(); hudu();
+        }
+        listen(document, 'keydown', function (e) {
+          var k = e.key.toLowerCase();
+          if (k === 't' || k === 'arrowleft') { e.preventDefault(); answer(true); }
+          else if (k === 'f' || k === 'arrowright') { e.preventDefault(); answer(false); }
+        });
+        var t0 = Date.now(), base = 60;
+        every(100, function () {
+          left = left - 0.1; hudu();
+          if (left <= 0 && !over) end();
+        });
+        show(); hudu();
+        function end() {
+          over = true; cleanup(); cleanup = function () {};
+          var xp = ok * 4 + best, isBest = setBest('blitz', ok);
+          addXP(xp);
+          var seen = {}, list = missed.filter(function (m) { if (seen[m.q]) return false; seen[m.q] = 1; return true; }).map(function (m) {
+            return el('li', null, el('div', { class: 'mq', html: fmt(m.q) }), el('div', { class: 'ma' }, 'Answer: ', el('code', null, m.a ? 'True' : 'False')), m.why ? el('div', { class: 'mw', html: fmt(m.why) }) : null);
+          });
+          view.replaceChildren(el('section', { class: 'panel result' },
+            el('span', { class: 'cmd' }, 'time'), el('h1', null, ok + ' correct' + (isBest ? ' (new best)' : '')),
+            el('div', { class: 'stats' }, stat('XP earned', '+' + xp), stat('Best streak', best), stat('Accuracy', pct(ok, ok + bad) + '%')),
+            list.length ? el('div', null, el('h2', { class: 'small' }, 'Review what you missed'), el('ol', { class: 'review' }, list)) : null,
+            el('div', { class: 'actions' }, el('button', { class: 'btn', type: 'button', onclick: route }, 'Play again'), el('a', { class: 'btn alt', href: '#home' }, 'All games'))));
+          window.scrollTo(0, 0);
+        }
+      }
+    });
+  }
+
+  /* ---------- Match Rush ---------- */
+  function matchStart() {
+    startScreen('match', {
+      unit: 'pairs', min: 6,
+      rules: ['Six terms and six meanings per round, three rounds.', 'Click a term, then the meaning that fits it.', 'Each wrong pairing adds a two-second penalty.'],
+      count: function (t) { return forTopic(C.pairs, t).length; },
+      begin: function (t) {
+        var pool = shuffle(forTopic(C.pairs, t)), round = 0, totalXp = 0, mistakesAll = 0, bestRound = 0;
+        function nextRound() {
+          var pairs = pool.slice(round * 6, round * 6 + 6);
+          if (pairs.length < 6) pairs = shuffle(forTopic(C.pairs, t)).slice(0, 6);
+          var left = null, matched = 0, miss = 0, firstTry = {}, t0 = Date.now(), over = false;
+          var timeEl = el('span', { class: 'pill clock' }), missEl = el('span', { class: 'pill' }, '0 misses');
+          var lc = el('div', { class: 'mcol' }), rc = el('div', { class: 'mcol' });
+          var rights = shuffle(pairs);
+          pairs.forEach(function (p, i) { lc.appendChild(mk(p, 'l', C.meta.matchMono !== false)); });
+          rights.forEach(function (p) { rc.appendChild(mk(p, 'r', false)); });
+          function mk(p, side, mono) {
+            var b = el('button', { class: 'mitem' + (mono ? ' mono' : ''), type: 'button', 'data-side': side, 'data-l': p.l }, p.l.length && side === 'l' ? p.l : p.r);
+            b.addEventListener('click', function () { click(b, p, side); });
+            return b;
+          }
+          function click(b, p, side) {
+            if (over || b.classList.contains('done')) return;
+            if (side === 'l') {
+              if (left) left.classList.remove('sel'); left = b; b.classList.add('sel'); return;
+            }
+            if (!left) { missEl.textContent = 'Pick a term first'; return; }
+            var term = left.getAttribute('data-l');
+            if (term === p.l) {
+              left.classList.remove('sel'); left.classList.add('done'); b.classList.add('done');
+              if (!(term in firstTry)) { firstTry[term] = true; record(p.t, true); }
+              left = null; matched++; missEl.textContent = miss + ' misses';
+              if (matched === pairs.length) finishRound();
+            } else {
+              miss++; mistakesAll++; if (!(term in firstTry)) { firstTry[term] = false; record(pairs.filter(function (q) { return q.l === term; })[0].t, false); }
+              b.classList.add('shake'); setTimeout(function () { b.classList.remove('shake'); }, 400);
+              missEl.textContent = miss + ' misses';
+            }
+          }
+          function secs() { return (Date.now() - t0) / 1000 + miss * 2; }
+          function finishRound() {
+            over = true; clearInterval(tm);
+            var s = secs(), xp = Math.max(10, Math.round(60 - s) + 10); totalXp += xp; addXP(xp);
+            round++;
+            var more = round < 3;
+            view.replaceChildren(el('section', { class: 'panel result' },
+              el('span', { class: 'cmd' }, 'round ' + round + ' of 3'), el('h1', null, 'Cleared in ' + s.toFixed(1) + 's'),
+              el('div', { class: 'stats' }, stat('XP earned', '+' + xp), stat('Misses', miss), stat('Total this run', '+' + totalXp)),
+              el('div', { class: 'actions' },
+                more ? el('button', { class: 'btn', type: 'button', onclick: nextRound }, 'Next round') : el('button', { class: 'btn', type: 'button', onclick: route }, 'Play again'),
+                el('a', { class: 'btn alt', href: '#home' }, 'All games'))));
+            if (!more) { setBest('match', Math.max(0, 300 - mistakesAll * 10 - Math.round(s))); }
+          }
+          var tm = setInterval(function () { timeEl.textContent = secs().toFixed(1) + 's'; }, 100);
+          var old = cleanup; cleanup = function () { clearInterval(tm); old(); };
+          view.replaceChildren(el('section', { class: 'panel' },
+            el('div', { class: 'hud' }, el('span', { class: 'pill' }, 'Round ' + (round + 1) + ' of 3'), timeEl, missEl),
+            el('div', { class: 'mgrid' }, lc, rc)));
+          timeEl.textContent = '0.0s';
+        }
+        nextRound();
+      }
+    });
+  }
+
+  /* ---------- Pick the Service (scenarios) ---------- */
+  function scenarioStart() {
+    startScreen('scenario', {
+      unit: 'scenarios', min: 4,
+      rules: ['Ten situations. Choose the answer that fits best.', 'Twenty-five seconds each. Faster answers earn more XP.', 'Keys 1 to 4 pick an answer.'],
+      count: function (t) { return forTopic(C.scenarios, t).length; },
+      begin: function (t) {
+        var items = shuffle(forTopic(C.scenarios, t)).slice(0, 10).map(function (x) { return buildItem({ t: x.t, q: x.q, o: x.a, a: [0], why: x.why, fx: 0 }); });
+        runChoice({ key: 'scenario', items: items, lives: 0, perQ: 25, xp: function (st, left) { return 8 + Math.round(7 * left / 25); } });
+      }
+    });
+  }
+
+  /* ---------- Sorter ---------- */
+  function sorterItems() {
+    var out = [];
+    C.sorters.forEach(function (set) {
+      set.items.forEach(function (it) { out.push({ t: set.t, q: (set.prompt ? set.prompt + '\n' : '') + it[0], o: set.buckets, a: [it[1]], why: it[2] || '', fx: 1 }); });
+    });
+    return out;
+  }
+  function sorterStart() {
+    startScreen('sorter', {
+      unit: 'items', min: 4,
+      rules: ['Ten items. Pick the bucket each one belongs in.', 'Twelve seconds each. Faster answers earn more XP.', 'Keys 1 to 4 pick a bucket.'],
+      count: function (t) { return forTopic(sorterItems(), t).length; },
+      begin: function (t) {
+        var items = shuffle(forTopic(sorterItems(), t)).slice(0, 10).map(function (x) { return buildItem(x); });
+        runChoice({ key: 'sorter', items: items, lives: 0, perQ: 12, xp: function (st, left) { return 8 + Math.round(7 * left / 12); } });
+      }
+    });
+  }
+
+  /* ---------- Build It ---------- */
+  function buildStart() {
+    startScreen('build', {
+      unit: 'designs', min: 1,
+      rules: ['Up to three small designs. Each has several layers to fill.', 'Choose one service per layer, then check the design.', 'Each correct layer earns 10 XP, a flawless design earns 15 more.'],
+      count: function (t) { return forTopic(C.builds, t).length; },
+      begin: function (t) {
+        var list = shuffle(forTopic(C.builds, t)).slice(0, 3), idx = 0, totalXp = 0, perfect = 0;
+        function show() {
+          var b = list[idx], picks = {}, locked = false;
+          var checkBtn = el('button', { class: 'btn', type: 'button', disabled: true }, 'Check design');
+          var rows = b.slots.map(function (sl, si) {
+            var correct = sl.a[0], opts = shuffle(sl.a), chips = [];
+            var why = el('div', { class: 'slot-why', hidden: true });
+            opts.forEach(function (o) {
+              var c = el('button', { class: 'chip', type: 'button', 'aria-pressed': 'false' }, o);
+              c.addEventListener('click', function () {
+                if (locked) return;
+                picks[si] = o;
+                chips.forEach(function (x) { x.classList.remove('on'); x.setAttribute('aria-pressed', 'false'); });
+                c.classList.add('on'); c.setAttribute('aria-pressed', 'true');
+                checkBtn.disabled = Object.keys(picks).length < b.slots.length;
+              });
+              chips.push(c);
+            });
+            return { el: el('div', { class: 'slot' }, el('div', { class: 'slot-label' }, sl.label), el('div', { class: 'chips' }, chips), why), chips: chips, correct: correct, why: why, sl: sl };
+          });
+          var flow = el('div', { class: 'flow' });
+          rows.forEach(function (r, i) { if (i) flow.appendChild(el('div', { class: 'arrow', 'aria-hidden': 'true' }, '\u2193')); flow.appendChild(r.el); });
+          var result = el('div', { class: 'fb', hidden: true, role: 'status' });
+          checkBtn.addEventListener('click', function () {
+            if (locked) return; locked = true; checkBtn.hidden = true;
+            var ok = 0;
+            rows.forEach(function (r, si) {
+              var good = picks[si] === r.correct; if (good) ok++;
+              record(b.t, good);
+              r.chips.forEach(function (c) { c.disabled = true; if (c.textContent === r.correct) c.classList.add('right'); else if (c.classList.contains('on')) c.classList.add('wrong'); });
+              r.why.hidden = false; r.why.innerHTML = (good ? '<b class="g">Right.</b> ' : '<b class="r">Better choice: ' + esc(r.correct) + '.</b> ') + fmt(r.sl.why || '');
+            });
+            var xp = ok * 10 + (ok === rows.length ? 15 : 0); totalXp += xp; addXP(xp); if (ok === rows.length) perfect++;
+            var last = idx === list.length - 1;
+            result.hidden = false; result.className = 'fb ' + (ok === rows.length ? 'good' : 'bad');
+            result.innerHTML = '<b>' + ok + ' of ' + rows.length + ' layers right +' + xp + ' XP</b>';
+            var nb = el('button', { class: 'btn', type: 'button', onclick: function () { if (last) finish(); else { idx++; show(); } } }, last ? 'See results' : 'Next design');
+            result.appendChild(nb); nb.focus();
+          });
+          view.replaceChildren(el('section', { class: 'panel qpanel' },
+            el('div', { class: 'hud' }, el('span', { class: 'pill' }, 'Design ' + (idx + 1) + ' of ' + list.length), el('span', { class: 'pill' }, topicName(b.t))),
+            el('h2', { class: 'q' }, b.title), el('p', { class: 'lede', html: fmt(b.brief) }), flow, checkBtn), result);
+          window.scrollTo(0, 0);
+        }
+        function finish() {
+          var isBest = setBest('build', totalXp);
+          view.replaceChildren(el('section', { class: 'panel result' },
+            el('span', { class: 'cmd' }, 'designs complete'), el('h1', null, perfect + ' of ' + list.length + ' flawless'),
+            el('div', { class: 'stats' }, stat('XP earned', '+' + totalXp), stat('Flawless designs', perfect), stat('Score', totalXp + (isBest ? ' (new best)' : ''))),
+            el('div', { class: 'actions' }, el('button', { class: 'btn', type: 'button', onclick: route }, 'Play again'), el('a', { class: 'btn alt', href: '#home' }, 'All games'))));
+          window.scrollTo(0, 0);
+        }
+        show();
+      }
+    });
+  }
+
+  /* ---------- Terminal Lab ---------- */
+  function labList() {
+    var done = Object.keys(S.missions).filter(function (k) { return S.missions[k].done; }).length;
+    var grid = C.missions.map(function (m, idx) {
+      var d = S.missions[m.id] && S.missions[m.id].done;
+      return el('button', { class: 'mission' + (d ? ' done' : ''), type: 'button', onclick: function () { labMission(idx); } },
+        el('span', { class: 'mno' }, String(idx + 1).padStart(2, '0')),
+        el('span', { class: 'mbody' }, el('b', null, m.title), el('span', null, topicName(m.t) + ' \u00b7 objective ' + m.obj)),
+        el('span', { class: 'mstate' }, d ? 'Cleared' : 'Open'));
+    });
+    view.replaceChildren(
+      el('a', { class: 'back', href: '#home' }, '\u2190 All games'),
+      el('section', { class: 'panel start' },
+        el('span', { class: 'cmd' }, GAMES.lab.cmd),
+        el('h1', null, GAMES.lab.title),
+        el('p', { class: 'lede' }, GAMES.lab.blurb),
+        el('ul', { class: 'rules' }, [
+          'Each mission gives you a small filesystem and a goal. Any command that reaches the goal counts.',
+          'Tab completes names, Up recalls history, type help to list commands.',
+          'A mission pays 100 XP. Every hint you open costs 25 XP, down to a minimum of 25.']),
+        el('p', { class: 'note' }, done + ' of ' + C.missions.length + ' missions cleared.')),
+      el('div', { class: 'missions' }, grid));
+  }
+
+  function labMission(idx) {
+    cleanup(); cleanup = function () {};
+    var m = C.missions[idx], sess = Shell.createSession(m.spec, { cwd: m.cwd }), hintsUsed = 0, solved = false, hi = -1, histBuf = '';
+    var out = el('div', { class: 'tout', role: 'log', 'aria-live': 'polite' });
+    var promptEl = el('span', { class: 'prompt' }), input = el('input', { class: 'tin', type: 'text', id: 'tin', autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false', 'aria-label': 'Terminal input' });
+    var hintBox = el('ol', { class: 'hints' }), winBox = el('div', { class: 'win', hidden: true });
+    var hintBtn = el('button', { class: 'btn alt', type: 'button' }, 'Show a hint (-25 XP)');
+    function setPrompt() { var p = sess.prompt(); promptEl.innerHTML = '<span class="pu">' + esc(p.user) + '</span>:<span class="pp">' + esc(p.path) + '</span>$ '; }
+    function line(cls, text) { var d = el('div', { class: 'tl ' + cls }); d.textContent = text; out.appendChild(d); }
+    function scroll() { out.scrollTop = out.scrollHeight; }
+    line('sys', 'Welcome to linux-lab. Type help to list commands. Tab completes, Up recalls.');
+    setPrompt();
+    hintBtn.addEventListener('click', function () {
+      if (hintsUsed >= m.hints.length) return;
+      var h = m.hints[hintsUsed++];
+      hintBox.appendChild(el('li', null, el('span', { html: fmt(h) })));
+      if (hintsUsed >= m.hints.length) { hintBtn.disabled = true; hintBtn.textContent = 'No more hints'; }
+      else hintBtn.textContent = 'Show another hint (-25 XP)';
+      input.focus();
+    });
+    function submit() {
+      var cmd = input.value; input.value = ''; hi = -1;
+      var d = el('div', { class: 'tl cmdline' }); d.innerHTML = promptEl.innerHTML; d.appendChild(document.createTextNode(cmd)); out.appendChild(d);
+      var res = sess.run(cmd);
+      res.forEach(function (c) {
+        if (c.k === 'clear') { out.textContent = ''; return; }
+        var t = c.t.replace(/\n$/, ''); line(c.k === 'e' ? 'err' : 'o', t);
+      });
+      setPrompt(); scroll();
+      if (!solved) {
+        var ok = false; try { ok = !!m.check(sess.api); } catch (e) { ok = false; }
+        if (ok) win();
+      }
+    }
+    function win() {
+      solved = true;
+      var prev = S.missions[m.id], first = !(prev && prev.done), xp = first ? Math.max(25, 100 - 25 * hintsUsed) : 0;
+      S.missions[m.id] = { done: true, best: Math.max(xp, prev ? prev.best || 0 : 0) }; save();
+      record(m.t, hintsUsed === 0);
+      if (xp) addXP(xp);
+      var nextIdx = idx + 1 < C.missions.length ? idx + 1 : -1;
+      winBox.hidden = false;
+      winBox.innerHTML = '<b>Mission complete' + (xp ? ' +' + xp + ' XP' : '') + '</b><span>' + (first ? (hintsUsed ? 'You used ' + hintsUsed + ' hint' + (hintsUsed > 1 ? 's' : '') + '.' : 'No hints used.') : 'Already cleared before, so no new XP.') + '</span>';
+      var row = el('div', { class: 'actions' });
+      if (nextIdx > -1) row.appendChild(el('button', { class: 'btn', type: 'button', onclick: function () { labMission(nextIdx); } }, 'Next mission'));
+      winBox.appendChild(row);
+      line('winline', 'Goal reached. You can keep exploring or move on.');
+      scroll();
+    }
+    input.addEventListener('keydown', function (e) {
+      var h = sess.history;
+      if (e.key === 'Enter') { e.preventDefault(); submit(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); if (hi === -1) { histBuf = input.value; hi = h.length; } if (hi > 0) { hi--; input.value = h[hi]; } }
+      else if (e.key === 'ArrowDown') { e.preventDefault(); if (hi === -1) return; hi++; if (hi >= h.length) { hi = -1; input.value = histBuf; } else input.value = h[hi]; }
+      else if (e.key === 'Tab') {
+        e.preventDefault(); var r = sess.complete(input.value); input.value = r.buf;
+        if (r.options.length) { var d = el('div', { class: 'tl cmdline' }); d.innerHTML = promptEl.innerHTML; d.appendChild(document.createTextNode(input.value)); out.appendChild(d); line('o', r.options.join('  ')); scroll(); }
+      }
+      else if (e.key === 'l' && e.ctrlKey) { e.preventDefault(); out.textContent = ''; }
+    });
+    var term = el('div', { class: 'terminal', onclick: function () { if (!window.getSelection().toString()) input.focus(); } },
+      el('div', { class: 'tbar' }, el('span', { class: 'dots', 'aria-hidden': 'true' }, el('i'), el('i'), el('i')), el('span', null, 'tux@linux-lab: bash')),
+      out, el('label', { class: 'tinrow', for: 'tin' }, promptEl, input));
+    var side = el('aside', { class: 'brief panel' },
+      el('span', { class: 'cmd' }, 'mission ' + String(idx + 1).padStart(2, '0')),
+      el('h1', null, m.title),
+      el('p', { class: 'tags' }, el('span', { class: 'tag' }, topicName(m.t)), el('span', { class: 'tag' }, 'Objective ' + m.obj)),
+      el('p', { class: 'goal', html: fmt(m.brief) }),
+      hintBtn, hintBox, winBox,
+      el('div', { class: 'actions' },
+        el('button', { class: 'ghost', type: 'button', onclick: function () { labMission(idx); } }, 'Reset mission'),
+        el('button', { class: 'ghost', type: 'button', onclick: labList }, 'All missions')));
+    view.replaceChildren(el('div', { class: 'lab' }, side, term));
+    input.focus();
+    window.scrollTo(0, 0);
+  }
+
+  /* ---------- boot ---------- */
+  function boot() {
+    var bt = document.querySelector('.brand-text');
+    if (C.meta.brand && bt) bt.innerHTML = esc(C.meta.brand[0]) + ' <b>' + esc(C.meta.brand[1]) + '</b>';
+    renderTop();
+    var loader = C.bank ? Promise.resolve(C.bank) : fetch(C.meta.bankUrl).then(function (r) { if (!r.ok) throw new Error('bank'); return r.json(); });
+    loader
+      .then(function (b) { BANK = { mc: b.mc || [], tf: b.tf || [] }; })
+      .catch(function () { bankError = true; })
+      .then(function () {
+        if (bankError) { var n = el('p', { class: 'banner' }, 'The question bank did not load, so Quiz Quest and True/False Blitz have fewer questions. Reload the page to try again.'); document.getElementById('app').insertBefore(n, view); }
+        route();
+      });
+  }
+  boot();
+})();
+
+</script>
+</body>
+</html>
