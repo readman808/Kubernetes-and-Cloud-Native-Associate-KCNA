@@ -1,0 +1,1971 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Linux Essentials Arcade</title>
+<meta name="claude:search" content="A free arcade of five study games for the LPI Linux Essentials 010-160 exam: a simulated terminal with filesystem missions, a quiz with lives and streaks, a timed true/false blitz, a command matching game and a directory-location hunt. Tracks readiness for each of the five exam topics. Dark terminal-inspired look with an orange accent.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+/* Direction: ink-blue terminal field, one signal-orange accent.
+ * Card names read like man-page sections. Single dark theme by choice. */
+:root {
+  --bg: #0b1322;
+  --bg2: #101b30;
+  --panel: #14223b;
+  --line: #27395c;
+  --text: #e8eefb;
+  --mute: #93a6c8;
+  --accent: #ff8a3d;
+  --accent-ink: #1b0e03;
+  --ok: #4fd18b;
+  --bad: #ff6f6f;
+  --info: #6fd0ff;
+  --gold: #f2c14e;
+  --display: 'Chakra Petch', 'Segoe UI', system-ui, sans-serif;
+  --body: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--text); }
+body { font: 400 16px/1.55 var(--body); min-height: 100%; }
+#app { max-width: 1040px; margin: 0 auto; padding: 0 20px 56px; }
+main { outline: none; display: flex; flex-direction: column; gap: 20px; }
+a { color: var(--info); }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; margin: 0; letter-spacing: .01em; }
+h1 { font-size: clamp(1.7rem, 4.6vw, 2.5rem); line-height: 1.1; font-weight: 700; }
+h2 { font-size: 1.15rem; font-weight: 600; }
+h2.small { font-size: .8rem; text-transform: uppercase; letter-spacing: .12em; color: var(--mute); margin-top: 8px; }
+h3 { font-size: 1.3rem; font-weight: 600; }
+p { margin: 0; }
+code, kbd { font-family: var(--mono); }
+code { background: rgba(111, 208, 255, .1); border: 1px solid rgba(111, 208, 255, .18); padding: 1px 6px; border-radius: 4px; font-size: .9em; color: #cfeeff; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+[hidden] { display: none !important; }
+
+/* top bar */
+.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 0; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--text); }
+.brand-mark { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font: 700 1rem var(--mono); }
+.brand-text { font: 600 1.05rem var(--display); letter-spacing: .02em; }
+.brand-text b { color: var(--accent); font-weight: 700; }
+.rank { display: flex; align-items: center; gap: 12px; font-size: .85rem; flex-wrap: wrap; }
+.rank-name { font: 600 .95rem var(--display); color: var(--gold); }
+.rank-xp { color: var(--mute); font-family: var(--mono); font-size: .8rem; font-variant-numeric: tabular-nums; }
+.xpbar { width: 120px; height: 6px; background: var(--line); border-radius: 99px; overflow: hidden; display: inline-block; }
+.xpbar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; transition: width .4s; }
+
+/* panels */
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 22px; display: flex; flex-direction: column; gap: 14px; }
+.cmd { font: 500 .8rem var(--mono); color: var(--accent); letter-spacing: .04em; }
+.lede { color: var(--mute); max-width: 62ch; }
+.note { color: var(--mute); font-size: .88rem; }
+.back { align-self: flex-start; color: var(--mute); text-decoration: none; font-size: .9rem; }
+.back:hover { color: var(--text); }
+.banner { background: rgba(242, 193, 78, .12); border: 1px solid rgba(242, 193, 78, .4); padding: 10px 14px; border-radius: 8px; margin-bottom: 16px; font-size: .9rem; }
+
+/* hub */
+.hero { display: flex; flex-direction: column; gap: 14px; padding: 18px 0 6px; }
+.manhead { display: flex; justify-content: space-between; font: 500 .75rem var(--mono); color: var(--mute); border-bottom: 1px solid var(--line); padding-bottom: 8px; letter-spacing: .06em; }
+.ready { display: flex; flex-direction: column; gap: 12px; }
+.ready-row { display: grid; grid-template-columns: minmax(150px, 1.2fr) 2fr 72px; gap: 14px; align-items: center; }
+.ready-name { display: flex; flex-direction: column; min-width: 0; }
+.ready-name b { font-weight: 600; }
+.ready-name span { color: var(--mute); font-size: .78rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.meter { height: 10px; background: #0d1830; border: 1px solid var(--line); border-radius: 99px; overflow: hidden; }
+.meter i { display: block; height: 100%; border-radius: 99px; background: var(--mute); transition: width .5s; }
+.meter i.ok { background: var(--ok); } .meter i.mid { background: var(--gold); } .meter i.low { background: var(--bad); }
+.ready-val { font: 500 .85rem var(--mono); color: var(--mute); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.card { display: flex; flex-direction: column; gap: 10px; padding: 20px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; color: var(--text); text-decoration: none; transition: border-color .15s, transform .15s; }
+.card.wide { grid-column: 1 / -1; background: linear-gradient(135deg, #17294a, var(--panel) 60%); border-color: #3a527f; }
+.card:hover { border-color: var(--accent); transform: translateY(-2px); }
+.card p { color: var(--mute); font-size: .95rem; max-width: 60ch; }
+.card-foot { display: flex; justify-content: space-between; align-items: center; margin-top: auto; padding-top: 6px; }
+.tag { font: 500 .75rem var(--mono); padding: 3px 9px; border: 1px solid var(--line); border-radius: 99px; color: var(--mute); }
+.go { font: 600 .85rem var(--display); color: var(--accent); }
+.card:hover .go::after { content: ' \2192'; }
+.foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; color: var(--mute); font-size: .85rem; flex-wrap: wrap; padding-top: 8px; }
+
+/* buttons */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 11px 20px; border-radius: 8px; border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink); font: 600 .95rem var(--display); cursor: pointer; text-decoration: none; letter-spacing: .02em; }
+.btn:hover:not(:disabled) { filter: brightness(1.08); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn.alt { background: transparent; color: var(--accent); }
+.ghost { background: transparent; border: 1px solid var(--line); color: var(--mute); border-radius: 8px; padding: 7px 12px; cursor: pointer; font-size: .85rem; }
+.ghost:hover { color: var(--text); border-color: var(--mute); }
+.ghost.danger { color: var(--bad); border-color: var(--bad); }
+.actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+/* start screens */
+.start { max-width: 760px; }
+.rules { margin: 0; padding-left: 20px; color: var(--mute); display: flex; flex-direction: column; gap: 4px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { background: transparent; border: 1px solid var(--line); border-radius: 99px; padding: 6px 14px; cursor: pointer; color: var(--mute); font-size: .88rem; }
+.chip:hover { color: var(--text); }
+.chip.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.start .btn { align-self: flex-start; margin-top: 4px; }
+
+/* question panels */
+.qpanel { gap: 16px; }
+.hud { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.pill { font: 500 .78rem var(--mono); padding: 4px 10px; border-radius: 99px; background: var(--bg2); border: 1px solid var(--line); color: var(--mute); font-variant-numeric: tabular-nums; }
+.pill.streak.hot { color: var(--accent-ink); background: var(--accent); border-color: var(--accent); font-weight: 600; }
+.pill.clock { color: var(--text); font-weight: 600; min-width: 64px; text-align: center; }
+.hearts { display: inline-flex; gap: 5px; margin-left: auto; margin-right: 4px; }
+.hearts i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--bad); display: block; }
+.hearts i.on { background: var(--bad); }
+.timer { height: 6px; background: var(--line); border-radius: 99px; overflow: hidden; }
+.timer i { display: block; height: 100%; width: 100%; background: var(--info); }
+.timer.low i { background: var(--bad); }
+.q { font-size: clamp(1.15rem, 2.8vw, 1.5rem); line-height: 1.3; font-weight: 600; }
+.q.big { font-size: clamp(1.3rem, 3.4vw, 1.9rem); min-height: 4.2em; display: flex; align-items: center; }
+.opts { display: grid; gap: 10px; }
+.opt { display: flex; align-items: flex-start; gap: 14px; text-align: left; padding: 13px 16px; background: var(--bg2); border: 1px solid var(--line); border-radius: 10px; cursor: pointer; line-height: 1.4; }
+.opt:hover:not(:disabled) { border-color: var(--accent); }
+.opt kbd { flex: none; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 5px; background: var(--line); color: var(--mute); font-size: .78rem; margin-top: 1px; }
+.opt.sel { border-color: var(--accent); background: rgba(255, 138, 61, .1); }
+.opt.right { border-color: var(--ok); background: rgba(79, 209, 139, .12); }
+.opt.wrong { border-color: var(--bad); background: rgba(255, 111, 111, .12); }
+.opt:disabled { cursor: default; color: var(--text); }
+.opts.mono .opt span { font-family: var(--mono); }
+.typed-row { display: flex; gap: 10px; flex-wrap: wrap; }
+.typed { flex: 1 1 260px; background: #0a1220; border: 1px solid var(--line); border-radius: 8px; color: var(--text); font: 500 1rem var(--mono); padding: 12px 14px; }
+.fb { border-radius: 12px; padding: 16px 20px; display: flex; flex-direction: column; gap: 6px; border: 1px solid var(--line); background: var(--panel); }
+.fb.good { border-color: var(--ok); } .fb.bad { border-color: var(--bad); }
+.fb b { font: 600 1.05rem var(--display); }
+.fb.good b { color: var(--ok); } .fb.bad b { color: var(--bad); }
+.fb .why { color: var(--mute); font-size: .92rem; }
+.fb .btn { align-self: flex-start; margin-top: 8px; }
+
+/* blitz */
+.tfrow { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.bigbtn { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 22px 12px; border-radius: 12px; border: 2px solid var(--line); background: var(--bg2); font: 700 1.4rem var(--display); cursor: pointer; }
+.bigbtn kbd { font-size: .75rem; color: var(--mute); border: 1px solid var(--line); border-radius: 4px; padding: 0 6px; }
+.bigbtn.tr:hover { border-color: var(--ok); color: var(--ok); } .bigbtn.fl:hover { border-color: var(--bad); color: var(--bad); }
+.flash { min-height: 3.2em; font-size: .92rem; color: var(--mute); }
+.flash.good { color: var(--ok); } .flash.bad { color: var(--bad); }
+.flash.bad b { color: var(--text); }
+
+/* match */
+.mgrid { display: grid; grid-template-columns: 1fr 1.4fr; gap: 16px; }
+.mcol { display: flex; flex-direction: column; gap: 10px; }
+.mitem { text-align: left; padding: 12px 14px; background: var(--bg2); border: 1px solid var(--line); border-radius: 10px; cursor: pointer; line-height: 1.35; min-height: 52px; }
+.mitem.mono { font-family: var(--mono); font-weight: 500; }
+.mitem:hover:not(.done) { border-color: var(--accent); }
+.mitem.sel { border-color: var(--accent); background: rgba(255, 138, 61, .14); }
+.mitem.done { border-color: var(--ok); background: rgba(79, 209, 139, .1); color: var(--mute); cursor: default; }
+.mitem.shake { animation: shake .35s; border-color: var(--bad); }
+@keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+
+/* results */
+.result { max-width: 760px; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; }
+.stat { background: var(--bg2); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; }
+.stat b { font: 700 1.4rem var(--display); font-variant-numeric: tabular-nums; }
+.stat span { color: var(--mute); font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; }
+.review { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 14px; }
+.mq { font-weight: 600; } .ma { color: var(--ok); font-size: .92rem; margin-top: 3px; } .mw { color: var(--mute); font-size: .88rem; }
+
+/* lab */
+.missions { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; }
+.mission { display: flex; align-items: center; gap: 14px; text-align: left; padding: 14px 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
+.mission:hover { border-color: var(--accent); }
+.mno { font: 600 1rem var(--mono); color: var(--accent); }
+.mbody { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.mbody b { font-weight: 600; }
+.mbody span { color: var(--mute); font-size: .78rem; }
+.mstate { font: 500 .72rem var(--mono); color: var(--mute); text-transform: uppercase; letter-spacing: .08em; }
+.mission.done .mstate { color: var(--ok); }
+.lab { display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 16px; align-items: start; }
+.brief { gap: 12px; position: sticky; top: 12px; }
+.brief h1 { font-size: 1.6rem; }
+.tags { display: flex; gap: 6px; flex-wrap: wrap; }
+.goal { font-size: 1rem; line-height: 1.55; }
+.hints { margin: 0; padding-left: 20px; color: var(--gold); display: flex; flex-direction: column; gap: 6px; font-size: .92rem; }
+.hints:empty { display: none; }
+.win { border: 1px solid var(--ok); background: rgba(79, 209, 139, .1); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
+.win b { color: var(--ok); font: 600 1.05rem var(--display); }
+.win span { color: var(--mute); font-size: .9rem; }
+.terminal { background: #070d19; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; min-height: 460px; max-height: 76vh; font-family: var(--mono); cursor: text; }
+.tbar { display: flex; align-items: center; gap: 12px; padding: 9px 14px; background: #0e1830; border-bottom: 1px solid var(--line); color: var(--mute); font-size: .78rem; }
+.dots { display: inline-flex; gap: 6px; }
+.dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--line); display: block; }
+.dots i:first-child { background: var(--bad); } .dots i:nth-child(2) { background: var(--gold); } .dots i:nth-child(3) { background: var(--ok); }
+.tout { flex: 1; overflow-y: auto; padding: 14px 16px 6px; font-size: .88rem; line-height: 1.5; }
+.tl { white-space: pre-wrap; word-break: break-word; color: #d3e0fb; }
+.tl.sys { color: var(--mute); } .tl.err { color: var(--bad); } .tl.winline { color: var(--ok); margin-top: 6px; }
+.cmdline .pu, .prompt .pu { color: var(--ok); } .cmdline .pp, .prompt .pp { color: var(--info); }
+.tinrow { display: flex; align-items: center; padding: 6px 16px 14px; font-size: .88rem; gap: 0; }
+.prompt { white-space: pre; flex: none; }
+.tin { flex: 1; min-width: 0; background: transparent; border: 0; color: var(--text); font: inherit; outline: none; caret-color: var(--accent); }
+.tinrow:focus-within { box-shadow: inset 0 -2px 0 var(--accent); }
+
+@media (max-width: 760px) {
+  .cards { grid-template-columns: 1fr; }
+  .ready-row { grid-template-columns: 1fr 70px; }
+  .ready-name { grid-column: 1 / -1; }
+  .ready-row .meter { grid-column: 1; } .ready-row .ready-val { grid-column: 2; }
+  .lab { grid-template-columns: 1fr; }
+  .brief { position: static; }
+  .terminal { max-height: none; min-height: 380px; }
+  .mgrid { grid-template-columns: 1fr; }
+  .manhead span:nth-child(3) { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <a class="brand" href="#home" aria-label="Linux Essentials Arcade home">
+      <span class="brand-mark" aria-hidden="true">&gt;_</span>
+      <span class="brand-text">Linux Essentials <b>Arcade</b></span>
+    </a>
+    <div id="rank" class="rank" aria-live="polite"></div>
+  </header>
+  <main id="view" tabindex="-1"></main>
+</div>
+<script>
+/* Content pack: LPI Linux Essentials (010-160).
+ * The engine in js/ reads only window.CONTENT. To build the same game for
+ * another exam, write a new pack with the same shape and point index.html at it.
+ *
+ *   meta      names and copy
+ *   topics    the exam domains used for filtering and the readiness bars
+ *   bank      loaded from bank.json: { mc: [...], tf: [...] } (your question decks)
+ *   typed     type-the-answer items (the real exam has fill-in-the-blank)
+ *   tf        extra true/false items
+ *   pairs     term / meaning pairs for Match Rush
+ *   tree      "where does it live" items for Tree Hunt
+ *   missions  terminal labs; check() reads the end state, not the keystrokes
+ */
+window.CONTENT = {
+  meta: {
+    exam: 'LPI Linux Essentials 010-160',
+    title: 'Linux Essentials Arcade',
+    short: 'LE-010-160',
+    bankUrl: 'content/bank.json',
+    storageKey: 'lea.v1'
+  },
+
+  topics: [
+    { id: 1, name: 'Community & career', long: 'The Linux community and a career in open source', obj: '1.x' },
+    { id: 2, name: 'Finding your way', long: 'Finding your way on a Linux system', obj: '2.x' },
+    { id: 3, name: 'Command line power', long: 'The power of the command line', obj: '3.x' },
+    { id: 4, name: 'The Linux OS', long: 'The Linux operating system', obj: '4.x' },
+    { id: 5, name: 'Security & permissions', long: 'Security and file permissions', obj: '5.x' }
+  ],
+
+  /* ---- type-the-answer: ok = accepted answers after trimming and collapsing spaces ---- */
+  typed: [
+    { t: 1, q: 'Type the two-letter Creative Commons element that forbids sharing adapted versions of a work.', ok: ['ND', 'nd'], why: 'ND means NoDerivatives.' },
+    { t: 1, q: 'Type the command that installs a package on Debian or Ubuntu, using the high-level tool (command and verb only, no package name).', ok: ['apt install', 'apt-get install'], why: 'apt install name. The low-level tool is dpkg.' },
+    { t: 2, q: 'Type the name of the environment variable that lists the directories searched for commands.', ok: ['PATH', '$PATH'], why: 'echo $PATH shows it.' },
+    { t: 2, q: 'Type the ls option that shows hidden files.', ok: ['-a', '--all', 'ls -a'], why: 'Hidden files start with a dot.' },
+    { t: 2, q: 'Type one command (without the keyword) that searches manual page names and descriptions.', ok: ['apropos', 'man -k'], why: 'apropos and man -k do the same job.' },
+    { t: 2, q: 'Type the command that prints the current working directory.', ok: ['pwd'], why: 'pwd = print working directory.' },
+    { t: 2, q: 'Type the command that creates a directory named docs.', ok: ['mkdir docs'], why: 'mkdir NAME.' },
+    { t: 2, q: 'Type the command that copies the directory photos to backup, including its contents. Use the short option.', ok: ['cp -r photos backup', 'cp -R photos backup', 'cp -r photos backup/', 'cp -R photos backup/'], why: 'cp needs -r (or -R) for directories.' },
+    { t: 2, q: 'Type the command that shows the manual page for ls.', ok: ['man ls'], why: 'man COMMAND.' },
+    { t: 3, q: 'Type the command that decompresses file.gz (command and file name).', ok: ['gunzip file.gz', 'gzip -d file.gz'], why: 'Both work.' },
+    { t: 3, q: 'Type the two characters that begin a script\'s interpreter line.', ok: ['#!'], why: 'The shebang, as in #!/bin/bash.' },
+    { t: 3, q: 'Type the command that counts the lines in notes.txt.', ok: ['wc -l notes.txt', 'wc -l < notes.txt'], why: 'wc -l counts lines.' },
+    { t: 3, q: 'Type the command that creates a gzip-compressed archive named docs.tar.gz from the directory docs.', ok: ['tar -czf docs.tar.gz docs', 'tar czf docs.tar.gz docs', 'tar -czf docs.tar.gz docs/', 'tar -zcf docs.tar.gz docs', 'tar -cvzf docs.tar.gz docs', 'tar -czvf docs.tar.gz docs'], why: 'c create, z gzip, f file name.' },
+    { t: 3, q: 'Type the shell variable that holds the exit status of the last command.', ok: ['$?', '?'], why: '0 means success.' },
+    { t: 4, q: 'Type the command that lists USB devices.', ok: ['lsusb'], why: 'lspci is the PCI equivalent.' },
+    { t: 4, q: 'Type the full command that shows the end of /var/log/syslog and keeps printing new lines.', ok: ['tail -f /var/log/syslog', 'tail -F /var/log/syslog', 'tail --follow /var/log/syslog'], why: 'tail -f follows a growing file.' },
+    { t: 4, q: 'Type a command that shows running processes and keeps refreshing.', ok: ['top', 'htop'], why: 'ps gives only a snapshot.' },
+    { t: 4, q: 'Type the command that reports free and used memory.', ok: ['free'], why: 'free shows RAM and swap. df is for disk.' },
+    { t: 4, q: 'Type the full path of the file that lists the DNS servers the resolver uses.', ok: ['/etc/resolv.conf'], why: 'Look for nameserver lines.' },
+    { t: 5, q: 'Type the user ID number of root.', ok: ['0'], why: 'UID 0 is the superuser.' },
+    { t: 5, q: 'Type the full path of the file that stores password hashes.', ok: ['/etc/shadow'], why: 'Only root can read it.' },
+    { t: 5, q: 'Type the command (name only) that changes the group of a file.', ok: ['chgrp'], why: 'chown :group file also works.' },
+    { t: 5, q: 'Type the chmod command that gives the owner read, write and execute and everyone else read and execute on run.sh. Use octal.', ok: ['chmod 755 run.sh'], why: '7 = rwx, 5 = r-x.' },
+    { t: 5, q: 'Type the command that creates a symbolic link named link that points to target.', ok: ['ln -s target link'], why: 'Target first, then the link name.' }
+  ],
+
+  /* ---- extra true/false (the question decks supply most of them) ---- */
+  tf: [
+    { t: 1, q: 'The Linux kernel was written by Richard Stallman.', a: false, why: 'Linus Torvalds wrote the kernel. Stallman started the GNU project.' },
+    { t: 1, q: 'Software under the GPL may be sold.', a: true, why: 'Selling is allowed, but buyers get the source and the same freedoms.' },
+    { t: 1, q: 'Ubuntu is based on Debian.', a: true, why: 'Ubuntu builds on Debian packages.' },
+    { t: 1, q: 'Fedora uses the .deb package format.', a: false, why: 'Fedora uses RPM. .deb belongs to Debian and Ubuntu.' },
+    { t: 1, q: 'The MIT license is a copyleft license.', a: false, why: 'MIT is permissive. GPL is copyleft.' },
+    { t: 2, q: 'File names in Linux are case sensitive: Notes.txt and notes.txt are different files.', a: true, why: 'Linux treats them as two files.' },
+    { t: 2, q: 'rm sends files to a trash folder you can restore from.', a: false, why: 'rm deletes immediately. There is no trash.' },
+    { t: 2, q: 'A path that starts with / is an absolute path.', a: true, why: 'Absolute paths begin at the root directory.' },
+    { t: 2, q: 'ls -a shows files whose names start with a dot.', a: true, why: 'Dot files are hidden by default.' },
+    { t: 2, q: 'The command cd with no arguments takes you to your home directory.', a: true, why: 'Same as cd ~.' },
+    { t: 3, q: 'tar compresses files by itself without any extra option.', a: false, why: 'tar only bundles. Add -z (gzip), -j (bzip2) or -J (xz) to compress.' },
+    { t: 3, q: 'The > operator appends to a file.', a: false, why: '> overwrites. >> appends.' },
+    { t: 3, q: 'uniq only removes duplicate lines that are next to each other.', a: true, why: 'Sort first, or use sort -u.' },
+    { t: 3, q: 'A script can be run as ./script.sh without the execute permission.', a: false, why: 'Direct execution needs x. bash script.sh needs only read.' },
+    { t: 3, q: 'grep -v prints the lines that do NOT match the pattern.', a: true, why: '-v inverts the match.' },
+    { t: 4, q: 'The /proc directory holds real files stored on disk.', a: false, why: '/proc is a virtual filesystem the kernel generates.' },
+    { t: 4, q: 'RAM loses its contents when the power is turned off.', a: true, why: 'RAM is volatile.' },
+    { t: 4, q: 'SSH uses TCP port 22 by default.', a: true, why: 'HTTP is 80, HTTPS is 443.' },
+    { t: 4, q: 'DNS assigns IP addresses to hosts that join the network.', a: false, why: 'DHCP assigns addresses. DNS resolves names.' },
+    { t: 4, q: 'On a modern Linux system the first process, PID 1, is the init system (often systemd).', a: true, why: 'Every other process descends from it.' },
+    { t: 5, q: 'chmod 777 is a safe way to fix a permission problem.', a: false, why: '777 lets everyone read, write and execute. Grant only what is needed.' },
+    { t: 5, q: 'Regular user accounts normally have a UID of 1000 or higher.', a: true, why: 'Lower UIDs are for root and system accounts.' },
+    { t: 5, q: 'sudo asks for the root password.', a: false, why: 'sudo asks for your own password.' },
+    { t: 5, q: 'The sticky bit on /tmp lets users delete only their own files there.', a: true, why: 'That is why /tmp shows drwxrwxrwt.' },
+    { t: 5, q: 'Password hashes are stored in /etc/passwd.', a: false, why: 'They live in /etc/shadow. /etc/passwd is readable by everyone.' }
+  ],
+
+  /* ---- Match Rush: term -> meaning ---- */
+  pairs: [
+    { t: 1, l: 'GPL', r: 'Copyleft license: derivatives stay open' },
+    { t: 1, l: 'MIT', r: 'Permissive license with few conditions' },
+    { t: 1, l: 'Debian', r: 'Community distribution that uses .deb' },
+    { t: 1, l: 'Fedora', r: 'Community distribution sponsored by Red Hat' },
+    { t: 1, l: 'Samba', r: 'Shares files and printers with Windows' },
+    { t: 1, l: 'MariaDB', r: 'Open source relational database' },
+    { t: 1, l: 'Apache HTTP Server', r: 'Open source web server' },
+    { t: 1, l: 'LibreOffice', r: 'Open source office suite' },
+    { t: 1, l: 'Linus Torvalds', r: 'Created the Linux kernel' },
+    { t: 1, l: 'Richard Stallman', r: 'Started the GNU project' },
+    { t: 1, l: 'Android', r: 'Mobile OS built on the Linux kernel' },
+    { t: 1, l: 'OSI', r: 'Maintains the Open Source Definition' },
+    { t: 2, l: 'pwd', r: 'Print the current directory' },
+    { t: 2, l: 'ls', r: 'List directory contents' },
+    { t: 2, l: 'cd', r: 'Change directory' },
+    { t: 2, l: 'mkdir', r: 'Create a directory' },
+    { t: 2, l: 'rmdir', r: 'Remove an empty directory' },
+    { t: 2, l: 'cp', r: 'Copy files' },
+    { t: 2, l: 'mv', r: 'Move or rename files' },
+    { t: 2, l: 'rm', r: 'Delete files' },
+    { t: 2, l: 'touch', r: 'Create an empty file' },
+    { t: 2, l: 'man', r: 'Show a manual page' },
+    { t: 2, l: 'apropos', r: 'Search manual page descriptions' },
+    { t: 2, l: '~', r: 'Your home directory' },
+    { t: 2, l: '..', r: 'The parent directory' },
+    { t: 3, l: 'grep', r: 'Search text for a pattern' },
+    { t: 3, l: 'wc', r: 'Count lines, words and bytes' },
+    { t: 3, l: 'sort', r: 'Put lines in order' },
+    { t: 3, l: 'uniq', r: 'Collapse adjacent duplicate lines' },
+    { t: 3, l: 'cut', r: 'Extract fields or columns' },
+    { t: 3, l: 'head', r: 'Show the first lines' },
+    { t: 3, l: 'tail', r: 'Show the last lines' },
+    { t: 3, l: 'tar', r: 'Bundle files into one archive' },
+    { t: 3, l: 'gzip', r: 'Compress a file' },
+    { t: 3, l: 'find', r: 'Search a directory tree for files' },
+    { t: 3, l: '|', r: 'Send output into the next command' },
+    { t: 3, l: '>>', r: 'Append output to a file' },
+    { t: 3, l: '2>', r: 'Redirect error messages' },
+    { t: 3, l: '#!/bin/bash', r: 'Shebang: names the script interpreter' },
+    { t: 4, l: 'ps', r: 'Snapshot of running processes' },
+    { t: 4, l: 'top', r: 'Live view of processes' },
+    { t: 4, l: 'df', r: 'Free space on filesystems' },
+    { t: 4, l: 'du', r: 'Space used by directories' },
+    { t: 4, l: 'free', r: 'Memory and swap usage' },
+    { t: 4, l: 'uname -r', r: 'Running kernel release' },
+    { t: 4, l: 'lsusb', r: 'List USB devices' },
+    { t: 4, l: 'lspci', r: 'List PCI devices' },
+    { t: 4, l: 'dmesg', r: 'Kernel ring buffer messages' },
+    { t: 4, l: 'ping', r: 'Test reachability of a host' },
+    { t: 4, l: 'DNS', r: 'Turns names into IP addresses' },
+    { t: 4, l: 'DHCP', r: 'Hands out IP addresses automatically' },
+    { t: 5, l: 'chmod', r: 'Change permissions' },
+    { t: 5, l: 'chown', r: 'Change file owner' },
+    { t: 5, l: 'chgrp', r: 'Change file group' },
+    { t: 5, l: 'useradd', r: 'Create a user account' },
+    { t: 5, l: 'passwd', r: 'Set or change a password' },
+    { t: 5, l: 'sudo', r: 'Run one command as another user' },
+    { t: 5, l: 'su', r: 'Switch to another user' },
+    { t: 5, l: 'id', r: 'Show UID, GID and groups' },
+    { t: 5, l: '/etc/shadow', r: 'Password hashes' },
+    { t: 5, l: '/etc/passwd', r: 'Account list: name, UID, home, shell' },
+    { t: 5, l: '/etc/group', r: 'Group definitions' },
+    { t: 5, l: 'umask', r: 'Default permissions for new files' }
+  ],
+
+  /* ---- Tree Hunt: first option is correct, the engine shuffles ---- */
+  tree: [
+    { t: 4, q: 'System-wide configuration files', a: ['/etc', '/var', '/usr', '/opt'] },
+    { t: 4, q: 'Log files such as syslog and auth.log', a: ['/var/log', '/etc/log', '/tmp', '/home'] },
+    { t: 4, q: 'Home directories of regular users', a: ['/home', '/root', '/usr', '/srv'] },
+    { t: 4, q: 'The home directory of the root user', a: ['/root', '/home/root', '/etc/root', '/'] },
+    { t: 4, q: 'Device files such as /dev/sda', a: ['/dev', '/sys', '/proc', '/mnt'] },
+    { t: 4, q: 'Virtual files describing processes and the kernel, like cpuinfo', a: ['/proc', '/etc', '/dev', '/boot'] },
+    { t: 4, q: 'Information about hardware devices exposed by the kernel', a: ['/sys', '/dev', '/lib', '/opt'] },
+    { t: 4, q: 'Kernel images and the boot loader files', a: ['/boot', '/lib', '/sbin', '/root'] },
+    { t: 4, q: 'Temporary files that may be deleted at reboot', a: ['/tmp', '/var/log', '/opt', '/srv'] },
+    { t: 4, q: 'Temporary files that survive a reboot', a: ['/var/tmp', '/tmp', '/run', '/proc'] },
+    { t: 4, q: 'Essential commands for all users, such as ls and cp', a: ['/bin', '/sbin', '/boot', '/opt'] },
+    { t: 4, q: 'System administration commands, such as fsck', a: ['/sbin', '/bin', '/home', '/etc'] },
+    { t: 4, q: 'Shared libraries needed by programs in /bin', a: ['/lib', '/opt', '/srv', '/media'] },
+    { t: 4, q: 'Removable media such as USB sticks are usually mounted here', a: ['/media', '/boot', '/proc', '/srv'] },
+    { t: 4, q: 'A place to mount a filesystem temporarily by hand', a: ['/mnt', '/tmp', '/dev', '/lib'] },
+    { t: 4, q: 'Optional add-on software packages', a: ['/opt', '/boot', '/sys', '/lib'] },
+    { t: 4, q: 'Most installed programs and their shared data', a: ['/usr', '/dev', '/home', '/tmp'] },
+    { t: 4, q: 'Variable data such as spool directories and caches', a: ['/var', '/etc', '/usr', '/sys'] },
+    { t: 5, q: 'The file that lists user accounts (passwd)', a: ['/etc', '/var', '/root', '/dev'] },
+    { t: 5, q: 'The file with password hashes (shadow)', a: ['/etc', '/boot', '/tmp', '/home'] },
+    { t: 5, q: 'A directory where the sticky bit is set so users delete only their own files', a: ['/tmp', '/etc', '/boot', '/sbin'] },
+    { t: 2, q: 'Documentation that packages install (/usr/share/doc lives under...)', a: ['/usr', '/var', '/opt', '/home'] },
+    { t: 4, q: 'Data served by this system, for example web or FTP content', a: ['/srv', '/sys', '/boot', '/lib'] }
+  ],
+
+  /* ---- Terminal Lab ---- */
+  missions: [
+    {
+      id: 'm01', t: 2, obj: '2.3', title: 'Where am I?',
+      brief: 'You start in your home directory. Move into the system log directory, /var/log.',
+      hints: ['cd takes a path. Absolute paths start with /.', 'cd /var/log'],
+      spec: [], cwd: '/home/tux',
+      check: function (a) { return a.cwd() === '/var/log'; }
+    },
+    {
+      id: 'm02', t: 2, obj: '2.4', title: 'Build a workspace',
+      brief: 'Create a directory named projects in your home directory, then create an empty file named todo.txt inside it.',
+      hints: ['mkdir makes directories. touch makes empty files.', 'mkdir projects  then  touch projects/todo.txt'],
+      spec: [],
+      check: function (a) { return a.isDir('~/projects') && a.isFile('~/projects/todo.txt'); }
+    },
+    {
+      id: 'm03', t: 2, obj: '2.4', title: 'Back it up',
+      brief: 'report.txt needs a backup. Copy it into the backup directory and keep the original where it is.',
+      hints: ['cp SOURCE DEST. If DEST is a directory, the file lands inside it.', 'cp report.txt backup/'],
+      spec: [['/home/tux/report.txt', 'Q1 numbers: all green.\n'], ['/home/tux/backup', null]],
+      check: function (a) { return a.read('~/backup/report.txt') === 'Q1 numbers: all green.\n' && a.exists('~/report.txt'); }
+    },
+    {
+      id: 'm04', t: 2, obj: '2.4', title: 'Sweep the logs',
+      brief: 'The logs directory holds three .log files and a readme. Move every .log file into the archive directory and leave readme.txt where it is.',
+      hints: ['A wildcard * matches any characters: *.log', 'mv logs/*.log archive/'],
+      spec: [['/home/tux/logs/app.log', 'a\n'], ['/home/tux/logs/db.log', 'b\n'], ['/home/tux/logs/web.log', 'c\n'], ['/home/tux/logs/readme.txt', 'Keep me here.\n'], ['/home/tux/archive', null]],
+      check: function (a) { return a.list('~/archive').join() === 'app.log,db.log,web.log' && a.list('~/logs').join() === 'readme.txt'; }
+    },
+    {
+      id: 'm05', t: 2, obj: '2.4', title: 'Clean the scratch folder',
+      brief: 'The scratch directory is full of .tmp files. Delete them all, but keep keep.txt.',
+      hints: ['cd into scratch first, or give rm a path. Use a wildcard.', 'rm scratch/*.tmp'],
+      spec: [['/home/tux/scratch/a.tmp', 'x'], ['/home/tux/scratch/b.tmp', 'x'], ['/home/tux/scratch/c.tmp', 'x'], ['/home/tux/scratch/keep.txt', 'important\n']],
+      check: function (a) { return a.list('~/scratch').join() === 'keep.txt'; }
+    },
+    {
+      id: 'm06', t: 2, obj: '2.4', title: 'Deep structure',
+      brief: 'Create the nested directories a/b/c inside your home directory with a single command.',
+      hints: ['mkdir fails when the parent does not exist, unless you add an option.', 'mkdir -p a/b/c'],
+      spec: [],
+      check: function (a) { return a.isDir('~/a/b/c'); }
+    },
+    {
+      id: 'm07', t: 2, obj: '2.2', title: 'Hidden treasure',
+      brief: 'A hidden file in your home directory contains a passcode. Copy it to a normal, visible file named passcode.txt.',
+      hints: ['Hidden files start with a dot. ls -a reveals them.', 'ls -a  to find the name, then  cp .vault-code passcode.txt'],
+      spec: [['/home/tux/.vault-code', 'ZX-4471\n']],
+      check: function (a) { return a.read('~/passcode.txt') === 'ZX-4471\n'; }
+    },
+    {
+      id: 'm08', t: 5, obj: '5.3', title: 'Lock it down',
+      brief: 'secret.txt is readable by everyone. Change it so only you, the owner, can read and write it, and nobody else has any access.',
+      hints: ['chmod accepts octal modes. Read = 4, write = 2, execute = 1.', 'chmod 600 secret.txt'],
+      spec: [['/home/tux/secret.txt', 'launch codes\n']],
+      check: function (a) { return a.mode('~/secret.txt') === 0o600; }
+    },
+    {
+      id: 'm09', t: 5, obj: '5.3', title: 'Make it runnable',
+      brief: 'hello.sh will not run. Give yourself the execute permission on it, then run it from your home directory.',
+      hints: ['chmod u+x adds execute for the owner. Run a script in the current directory with ./name.', 'chmod u+x hello.sh  then  ./hello.sh'],
+      spec: [['/home/tux/hello.sh', '#!/bin/bash\necho "Hello, Linux!"\n']],
+      check: function (a) { return (a.mode('~/hello.sh') & 0o100) !== 0 && a.ran(/^\.\/hello\.sh\b|^bash hello\.sh/); }
+    },
+    {
+      id: 'm10', t: 5, obj: '5.3', title: 'Group effort',
+      brief: 'team.txt is mode 644. Let members of its group write to it, without changing anything else about the permissions.',
+      hints: ['Symbolic modes change only what you name. g means group.', 'chmod g+w team.txt'],
+      spec: [['/home/tux/team.txt', 'sprint notes\n']],
+      check: function (a) { return a.mode('~/team.txt') === 0o664; }
+    },
+    {
+      id: 'm11', t: 5, obj: '5.3', title: 'Take ownership',
+      brief: 'You are in /srv/www, where index.html belongs to root. Make the user www the owner. Changing an owner needs root privileges.',
+      hints: ['chown OWNER FILE changes the owner. Prefix it with sudo.', 'sudo chown www index.html'],
+      spec: [['/srv/www/index.html', '<h1>Welcome</h1>\n']], cwd: '/srv/www',
+      check: function (a) { return a.own('/srv/www/index.html') === 'www'; }
+    },
+    {
+      id: 'm12', t: 3, obj: '3.2', title: 'Find the errors',
+      brief: 'app.log mixes INFO, WARN and ERROR lines. Save only the lines that contain ERROR into errors.txt.',
+      hints: ['grep prints matching lines. > sends output to a file.', 'grep ERROR app.log > errors.txt'],
+      spec: [['/home/tux/app.log', 'INFO service started\nERROR disk full\nWARN retrying\nERROR connection lost\nINFO no errors detected\nINFO done\n']],
+      check: function (a) { return a.read('~/errors.txt') === 'ERROR disk full\nERROR connection lost\n'; }
+    },
+    {
+      id: 'm13', t: 3, obj: '3.2', title: 'Head count',
+      brief: 'How many users are listed in users.txt, one per line? Write the line count into count.txt. The file may also contain the file name, as wc prints it.',
+      hints: ['wc -l counts lines.', 'wc -l users.txt > count.txt'],
+      spec: [['/home/tux/users.txt', 'ana\nben\ncy\ndee\neli\nfay\ngus\n']],
+      check: function (a) { return /^\s*7(\s|$)/.test(a.read('~/count.txt') || ''); }
+    },
+    {
+      id: 'm14', t: 3, obj: '3.2', title: 'Last words',
+      brief: 'Save the last three lines of events.log into a new file named last3.txt.',
+      hints: ['tail shows the end of a file. -n sets how many lines.', 'tail -n 3 events.log > last3.txt'],
+      spec: [['/home/tux/events.log', 'e01 boot\ne02 login\ne03 mount\ne04 sync\ne05 backup\ne06 idle\ne07 login\ne08 logout\ne09 sync\ne10 shutdown\n']],
+      check: function (a) { return a.read('~/last3.txt') === 'e08 logout\ne09 sync\ne10 shutdown\n'; }
+    },
+    {
+      id: 'm15', t: 3, obj: '3.2', title: 'Unique visitors',
+      brief: 'visitors.txt lists names, with repeats and in no order. Create unique.txt with each name once, in alphabetical order.',
+      hints: ['uniq only collapses adjacent lines, so sort first. Chain them with a pipe.', 'sort visitors.txt | uniq > unique.txt'],
+      spec: [['/home/tux/visitors.txt', 'dave\nalice\nbob\ndave\ncarol\nalice\nbob\ndave\n']],
+      check: function (a) { return a.read('~/unique.txt') === 'alice\nbob\ncarol\ndave\n'; }
+    },
+    {
+      id: 'm16', t: 3, obj: '3.2', title: 'Hunt the configs',
+      brief: 'Find every file under /etc whose name ends in .conf and save the list of paths into confs.txt in your home directory.',
+      hints: ['find takes a start path and tests like -name. Quote the pattern.', 'find /etc -name "*.conf" > confs.txt'],
+      spec: [['/etc/app.conf', 'x'], ['/etc/nginx/nginx.conf', 'x'], ['/etc/nginx/mime.types', 'x'], ['/etc/cron/jobs.conf', 'x'], ['/etc/motd', 'x']],
+      check: function (a) {
+        var got = (a.read('~/confs.txt') || '').split('\n').filter(Boolean).sort().join(',');
+        return got === ['/etc/app.conf', '/etc/cron/jobs.conf', '/etc/nginx/nginx.conf', '/etc/resolv.conf'].join(',');
+      }
+    },
+    {
+      id: 'm17', t: 3, obj: '3.1', title: 'Pack it up',
+      brief: 'Create a gzip-compressed tar archive named project.tar.gz that contains the project directory.',
+      hints: ['tar options: c create, z gzip, f file name (f takes the next word).', 'tar -czf project.tar.gz project'],
+      spec: [['/home/tux/project/main.c', 'int main(void){return 0;}\n'], ['/home/tux/project/util.c', '/* helpers */\n'], ['/home/tux/project/README', 'Build me.\n']],
+      check: function (a) {
+        var t = a.tar('~/project.tar.gz');
+        return !!t && t.gz && t.entries.indexOf('project/main.c') > -1 && t.entries.indexOf('project/util.c') > -1 && t.entries.indexOf('project/README') > -1;
+      }
+    },
+    {
+      id: 'm18', t: 3, obj: '3.1', title: 'Unpack',
+      brief: 'data.tar.gz arrived in your home directory. Extract it here so the data directory appears.',
+      hints: ['tar -t lists an archive, -x extracts it. z handles gzip.', 'tar -xzf data.tar.gz'],
+      spec: [['/home/tux/data.tar.gz', { tar: [['data', null], ['data/jan.csv', 'jan,10\n'], ['data/feb.csv', 'feb,12\n']], gz: true }]],
+      check: function (a) { return a.read('~/data/jan.csv') === 'jan,10\n' && a.read('~/data/feb.csv') === 'feb,12\n'; }
+    }
+  ]
+};
+
+</script>
+<script>window.CONTENT.bank={"mc":[{"t":4,"ch":0,"q":"What is a Linux distribution?","o":["Only the Linux kernel","The kernel bundled with utilities, management tools and applications","A graphical desktop only","A hardware vendor"],"a":[1],"why":"","fx":0},{"t":4,"ch":0,"q":"Ubuntu is built on top of which distribution?","o":["Red Hat","Slackware","Debian","Arch"],"a":[2],"why":"","fx":0},{"t":4,"ch":0,"q":"Which Linux-based platform is most common on mobile phones?","o":["iOS","Android","Windows Phone","macOS"],"a":[1],"why":"","fx":0},{"t":4,"ch":0,"q":"What should drive your choice of operating system first?","o":["Brand popularity","Price","What the system will be used for","The default wallpaper"],"a":[2],"why":"","fx":0},{"t":4,"ch":0,"q":"A vendor's maintenance cycle tells you:","o":["How often the hardware must be cleaned","How long a release will receive updates and support","How many users can log in","The software's price"],"a":[1],"why":"","fx":0},{"t":4,"ch":0,"q":"Software is backward compatible if it:","o":["Runs only on new hardware","Still works with older file formats or applications","Can be installed backward","Requires no license"],"a":[1],"why":"","fx":0},{"t":4,"ch":0,"q":"(Select all that apply) macOS:","o":["Is derived in part from FreeBSD code","Is tightly integrated with Apple hardware","Is a UNIX-certified operating system","Is open-source Linux"],"a":[0,1,2],"why":"","fx":0},{"t":4,"ch":0,"q":"(Select all that apply) Microsoft Windows:","o":["Includes PowerShell for scripting","Comes in desktop and server editions","Is generally backward compatible with earlier versions","Uses the Linux kernel"],"a":[0,1,2],"why":"","fx":0},{"t":1,"ch":0,"q":"(Select all that apply) Which are text editors?","o":["vim","nano","emacs","pico","Audacity"],"a":[0,1,2,3],"why":"","fx":0},{"t":1,"ch":0,"q":"(Select all that apply) An interpreted language:","o":["Is translated to machine instructions while the program runs","Must be fully compiled before it can run","Is typically run by an interpreter such as Python or Bash","Always runs faster than compiled code"],"a":[0,2],"why":"","fx":0},{"t":1,"ch":0,"q":"Which application is used to record and edit audio, for example for a podcast?","o":["GIMP","Audacity","LibreOffice Writer","Firefox"],"a":[1],"why":"","fx":0},{"t":1,"ch":0,"q":"Virtualization allows:","o":["One host to run multiple isolated guests","Many hosts to appear as one keyboard","Software to run without an OS","Only Linux guests"],"a":[0],"why":"","fx":0},{"t":1,"ch":0,"q":"(Select all that apply) In virtualization:","o":["The host is the physical machine running the hypervisor","A guest is a virtual machine","A guest is the physical server","The host is the virtual machine"],"a":[0,1],"why":"","fx":0},{"t":1,"ch":0,"q":"Which tool helps anonymize your web browsing by routing traffic through multiple relays?","o":["Tor Browser","Notepad","FTP","A text editor"],"a":[0],"why":"","fx":0},{"t":1,"ch":0,"q":"Cloud computing is best described as:","o":["Using remote, on-demand computing resources over a network","Weather-based software","Software that cannot use the Internet","A local hard drive"],"a":[0],"why":"","fx":0},{"t":1,"ch":0,"q":"(Select all that apply) Which make a password stronger?","o":["Length of 10 or more characters","Mixed upper and lower case","Including symbols","Using your birthday"],"a":[0,1,2],"why":"","fx":0},{"t":1,"ch":0,"q":"(Select all that apply) In a graphical desktop, which can you use to reach a shell?","o":["Terminal","xterm","A calculator app","An image viewer"],"a":[0,1],"why":"","fx":0},{"t":1,"ch":0,"q":"Source code is:","o":["Compiled machine instructions","The human-readable form of a program","A software license","A hardware driver"],"a":[1],"why":"","fx":0},{"t":1,"ch":0,"q":"Software distributed without access to its source code is called:","o":["Open source","Closed (proprietary) source","Public domain","Copyleft"],"a":[1],"why":"","fx":0},{"t":1,"ch":0,"q":"(Select all that apply) A permissive license:","o":["Lets you use the software for any purpose","Does not require derivative works to be released under the same license","Forbids redistribution","Requires all changes to be published as open source"],"a":[0,1],"why":"","fx":0},{"t":1,"ch":0,"q":"(Select all that apply) The Open Source Initiative was founded by:","o":["Bruce Perens","Eric Raymond","Linus Torvalds","Richard Stallman"],"a":[0,1],"why":"","fx":0},{"t":1,"ch":0,"q":"(Select all that apply) Which are permissive licenses?","o":["BSD","MIT","GPL","CC BY-ND"],"a":[0,1],"why":"","fx":0},{"t":1,"ch":0,"q":"A work in the public domain:","o":["Is owned by the government","Has had its copyright relinquished or expired","Can never be copied","Requires attribution to the author"],"a":[1],"why":"","fx":0},{"t":1,"ch":0,"q":"(Select all that apply) A podcast is licensed CC BY-ND. You may:","o":["Share it unchanged, giving credit to the author","Post the unmodified file on your website","Edit it and publish your remix","Remove the author's name"],"a":[0,1],"why":"","fx":0},{"t":1,"ch":0,"q":"(Select all that apply) Ways to earn money from open source software:","o":["Paid consulting and support","Charging to fix bugs or add features","Selling hardware designed to work with it","Hiding the source code of the open version"],"a":[0,1,2],"why":"","fx":0},{"t":1,"ch":0,"q":"How does the LGPL differ from the GPL?","o":["The LGPL allows proprietary software to link to an LGPL library without being forced under the LGPL","The LGPL forbids all modification","The LGPL has no copyright","There is no difference"],"a":[0],"why":"","fx":0},{"t":2,"ch":0,"q":"Which environment variable holds the list of directories the shell searches for commands?","o":["HOME","PATH","SHELL","PWD"],"a":[1],"why":"","fx":0},{"t":2,"ch":0,"q":"Which command shows where an executable is located?","o":["which","echo","history","export"],"a":[0],"why":"","fx":0},{"t":2,"ch":0,"q":"In `cmd1 && cmd2`, when does cmd2 run?","o":["Only if cmd1 fails","Only if cmd1 succeeds","Always","Never"],"a":[1],"why":"","fx":0},{"t":2,"ch":0,"q":"Which command prints a message to the screen?","o":["print","echo","say","type"],"a":[1],"why":"","fx":0},{"t":2,"ch":0,"q":"Which command lists the commands you've run previously?","o":["history","recall","log","last"],"a":[0],"why":"","fx":0},{"t":2,"ch":0,"q":"The most common shell on Linux distributions is:","o":["Bash","PowerShell","Command Prompt","Finder"],"a":[0],"why":"","fx":0},{"t":2,"ch":0,"q":"HOME is an example of:","o":["A built-in command","An environment variable","A file extension","A directory permission"],"a":[1],"why":"","fx":0},{"t":2,"ch":0,"q":"`whatis ls` is equivalent to which command?","o":["man -w ls","man -f ls","man -k ls","info ls"],"a":[1],"why":"","fx":0},{"t":2,"ch":0,"q":"Where is additional documentation for installed packages usually found?","o":["/usr/share/doc","/usr/software/doc","/etc/docs","/var/help"],"a":[0],"why":"","fx":0},{"t":2,"ch":0,"q":"(Select all that apply) Which pagers can `man` use to navigate a page?","o":["less","more","cat","head"],"a":[0,1],"why":"","fx":0},{"t":2,"ch":0,"q":"(Select all that apply) Which commands search man page names and descriptions for the keyword \"example\"?","o":["man -k example","apropos example","man -f example","which example"],"a":[0,1],"why":"","fx":0},{"t":2,"ch":0,"q":"Which key exits an `info` page?","o":["q","x","Ctrl+S","Esc only"],"a":[0],"why":"","fx":0},{"t":2,"ch":0,"q":"In a man page SYNOPSIS, the \"|\" character means:","o":["The items it separates are alternatives; use one or the other","Pipe the output to another command","The item is optional","The item can be repeated"],"a":[0],"why":"","fx":0},{"t":2,"ch":0,"q":"Which command searches man page descriptions by keyword, even if you don't know the exact command name?","o":["apropos (the same as man -k)","whatis","locate","which"],"a":[0],"why":"","fx":0},{"t":2,"ch":0,"q":"Which command can find any file by name, not just commands or man pages, using a prebuilt database?","o":["locate","which","whatis","apropos"],"a":[0],"why":"","fx":0},{"t":2,"ch":0,"q":"Section 9 of the man pages covers:","o":["User commands","File formats","Kernel routines","Games"],"a":[2],"why":"","fx":0},{"t":2,"ch":0,"q":"Which option do most command line programs support to display brief usage information?","o":["--help","--manual","--docs","--readme"],"a":[0],"why":"","fx":0},{"t":2,"ch":0,"q":"Documentation that ships with installed packages (README files, examples, changelogs) is normally under:","o":["/var/share/doc","/usr/share/doc","/var/lib/doc","/usr/software/doc"],"a":[1],"why":"","fx":0},{"t":2,"ch":0,"q":"(Select all that apply) Which programs does `man` commonly use to page through a manual page?","o":["less","more","grep","page"],"a":[0,1],"why":"","fx":0},{"t":2,"ch":0,"q":"Which man page section documents commands typically run by regular users?","o":["1","2","3","5"],"a":[0],"why":"","fx":0},{"t":2,"ch":0,"q":"While viewing a man page, which key starts a forward search?","o":["/","s","!","f"],"a":[0],"why":"","fx":0},{"t":2,"ch":0,"q":"Which key quits the `info` viewer?","o":["q","x","z","Ctrl+Q only"],"a":[0],"why":"","fx":0},{"t":2,"ch":0,"q":"Which command can locate any file on the system by name, not just commands or manual pages?","o":["whatis","apropos","whereis","locate"],"a":[3],"why":"","fx":0},{"t":2,"ch":0,"q":"Which man page section is for kernel routines (a non-standard section on many systems)?","o":["2","3","6","9"],"a":[3],"why":"","fx":0},{"t":2,"ch":0,"q":"Hidden files and directories begin with which character?","o":["*",".","~","-"],"a":[1],"why":"","fx":0},{"t":2,"ch":0,"q":"Which `ls` option shows hidden files as well?","o":["-a","-H","-h","-L"],"a":[0],"why":"","fx":0},{"t":2,"ch":0,"q":"What is the top-level directory of the Linux filesystem?","o":["/root","/home","/","C:"],"a":[2],"why":"","fx":0},{"t":2,"ch":0,"q":"Which of these is an absolute path?","o":["Documents/notes.txt","../Documents","/home/student/Documents","./Documents"],"a":[2],"why":"","fx":0},{"t":2,"ch":0,"q":"Is `student/Documents` an absolute or a relative path?","o":["Absolute","Relative"],"a":[1],"why":"","fx":0},{"t":2,"ch":0,"q":"The tilde (~) represents:","o":["The root directory","The parent directory","The current user's home directory","Any single character"],"a":[2],"why":"","fx":0},{"t":2,"ch":0,"q":"Typing `cd` with no arguments takes you to:","o":["The root directory","Your home directory","The previous directory","Nowhere; it is an error"],"a":[1],"why":"","fx":0},{"t":2,"ch":0,"q":"Which option, combined with `-l`, shows human-readable sizes such as 4.0K or 1.2M?","o":["-S","-H","-h","-M"],"a":[2],"why":"","fx":0},{"t":2,"ch":0,"q":"Your shell has `ls` aliased to `ls --color=auto -l`. How can you run the plain command without the alias?","o":["%ls","\\ls","`ls","/ls"],"a":[1],"why":"","fx":0},{"t":2,"ch":0,"q":"What does `ls -S` do?","o":["Sorts by size, largest first","Sorts by size, smallest first","Sorts by modification time","Shows only symbolic links"],"a":[0],"why":"","fx":0},{"t":2,"ch":0,"q":"(Select all that apply) Which `cp` options help avoid overwriting an existing file?","o":["-n","-i","-N","-z"],"a":[0,1],"why":"","fx":0},{"t":2,"ch":0,"q":"What does `rm -r projects` do?","o":["Removes only empty directories","Removes the directory and everything inside it","Renames the directory","Fails because -r is invalid"],"a":[1],"why":"","fx":0},{"t":2,"ch":0,"q":"Which option makes `rm` ask before each deletion?","o":["-i","-f","-v","-R only"],"a":[0],"why":"","fx":0},{"t":2,"ch":0,"q":"Which command renames `old.txt` to `new.txt`?","o":["rename old.txt new.txt","mv old.txt new.txt","cp old.txt new.txt","name old.txt new.txt"],"a":[1],"why":"","fx":0},{"t":2,"ch":0,"q":"(Select all that apply) The `touch` command can:","o":["Create a new empty file","Update the timestamps of an existing file","Rename a file","Change a file's owner"],"a":[0,1],"why":"","fx":0},{"t":2,"ch":0,"q":"(Select all that apply) Which are glob (wildcard) characters?","o":["*","?","[ ]","-"],"a":[0,1,2],"why":"","fx":0},{"t":2,"ch":0,"q":"Which command expands to the files in `/etc` that do not begin with T or W?","o":["echo /etc/[!TW]*","echo /etc/!TW","echo /etc/*[TW!]","echo /etc/[*TW]!"],"a":[0],"why":"","fx":0},{"t":3,"ch":0,"q":"Which command archives the `Reports` directory and compresses it with bzip2 into `reports.tbz`?","o":["tar -cjf reports.tbz Reports","tar -cjf Reports reports.tbz","tar -czf reports.tbz Reports","tar -xjf reports.tbz Reports"],"a":[0],"why":"","fx":0},{"t":3,"ch":0,"q":"Which `tar` option creates a new archive?","o":["-c","-x","-t","-j"],"a":[0],"why":"","fx":0},{"t":3,"ch":0,"q":"In `tar -cvjf out.tbz x y z`, what are x, y and z?","o":["Extra options","Files or directories to add to the archive","Wildcard patterns for the archive name","Compression levels"],"a":[1],"why":"","fx":0},{"t":3,"ch":0,"q":"(Select all that apply) What does `tar -cvjf home.tbz /home` do?","o":["Creates a bzip2-compressed archive","Prints each file name as it is added","Extracts files into /home","Compresses with gzip"],"a":[0,1],"why":"","fx":0},{"t":3,"ch":0,"q":"Which command extracts only Fred's files from `backup.tar.gz`, where paths look like `home/fred/file`?","o":["tar -xzf backup.tar.gz home/fred/","tar -xjf backup.tar.gz home/fred/","tar -czf backup.tar.gz fred","tar -tzf backup.tar.gz > fred"],"a":[0],"why":"","fx":0},{"t":3,"ch":0,"q":"Which option lists the contents of a tar archive without extracting it?","o":["-t","-x","-c","-l"],"a":[0],"why":"","fx":0},{"t":3,"ch":0,"q":"Which command creates a zip file of the `Documents` directory and its contents?","o":["zip -r docs.zip Documents","zip -c docs.zip Documents","zip -f docs.zip Documents","unzip docs.zip Documents"],"a":[0],"why":"","fx":0},{"t":3,"ch":0,"q":"How can you view the contents of `docs.zip` without extracting it?","o":["unzip -l docs.zip","zip -x docs.zip","showzip docs.zip","unzip docs.zip | grep -v"],"a":[0],"why":"","fx":0},{"t":3,"ch":0,"q":"How do you extract only the `ProjectX` files from `docs.zip`?","o":["unzip docs.zip 'ProjectX/*'","zip -x docs.zip ProjectX","unzip -t docs.zip ProjectX","unzip -l docs.zip ProjectX"],"a":[0],"why":"","fx":0},{"t":3,"ch":0,"q":"What usually happens when you compress a file that is already compressed (such as a JPEG or a .gz file)?","o":["It shrinks by half again","It saves little or no space (it may even grow slightly)","It is deleted","It is automatically decompressed"],"a":[1],"why":"","fx":0},{"t":3,"ch":0,"q":"Which compression tool is based on the LZMA algorithm?","o":["gzip","bzip2","xz","zip"],"a":[2],"why":"","fx":0},{"t":1,"ch":0,"q":"A release cycle describes:","o":["How long a version is supported","How often new versions of the software are published","Only paid software pricing","How many users the software supports"],"a":[1],"why":"","fx":0},{"t":1,"ch":0,"q":"A maintenance (support) cycle describes:","o":["How often new features are added","How long a version continues to receive fixes and updates","How long the download takes","The license type"],"a":[1],"why":"","fx":0},{"t":1,"ch":0,"q":"Which distribution component installs, updates and removes software?","o":["The package manager","The compiler","The partitioning tool","The bootloader"],"a":[0],"why":"","fx":0},{"t":1,"ch":0,"q":"(Select all that apply) Sensible factors when choosing a distribution:","o":["Whether a stable release is offered","Whether your applications are supported","Whether commercial support is needed","How long the release is supported","Which distribution is trending on social media"],"a":[0,1,2,3],"why":"","fx":0},{"t":1,"ch":0,"q":"(Select all that apply) Which are typical desktop applications?","o":["Web browser","Music player","Web server daemon","Database server"],"a":[0,1],"why":"","fx":0},{"t":1,"ch":0,"q":"(Select all that apply) Which provide file sharing?","o":["Samba","NFS","Netatalk","PostgreSQL"],"a":[0,1,2],"why":"","fx":0},{"t":3,"ch":0,"q":"(Select all that apply) The shell:","o":["Lets you launch programs","Is customizable","Has a scripting language","Is a full-featured graphical word processor"],"a":[0,1,2],"why":"","fx":0},{"t":2,"ch":0,"q":"CLI stands for:","o":["Command Line Interface","Computer Link Interpreter","Common Linux Installer","Command Library Index"],"a":[0],"why":"","fx":0},{"t":1,"ch":0,"q":"The shell's main job is to:","o":["Interpret the commands you type and run them","Manage hard-disk partitions","Compile source code","Draw the desktop"],"a":[0],"why":"","fx":0},{"t":2,"ch":0,"q":"Which command reports where an executable is found?","o":["which","where","what","cd"],"a":[0],"why":"","fx":0},{"t":2,"ch":0,"q":"(Select all that apply) Which sections normally appear in a man page?","o":["NAME","SYNOPSIS","DESCRIPTION","CHEATSHEET"],"a":[0,1,2],"why":"","fx":0},{"t":2,"ch":0,"q":"How does an info page generally compare to a man page?","o":["Info pages read more like a guide with links between nodes; man pages are a concise reference","Info pages are shorter than man pages","They are identical","Info pages only cover kernel code"],"a":[0],"why":"","fx":0},{"t":2,"ch":0,"q":"Which command changes the current working directory?","o":["cd","chdir","ls","pwd"],"a":[0],"why":"","fx":0},{"t":5,"ch":0,"q":"In `ls -l` output, the first character of each line shows:","o":["The file size","The file type (file, directory, symbolic link and so on)","The owner","The modification date"],"a":[1],"why":"","fx":0},{"t":3,"ch":0,"q":"Compression generally works by:","o":["Removing redundant information","Combining several files into one","Deleting the oldest data","Moving data to removable media"],"a":[0],"why":"","fx":0},{"t":3,"ch":0,"q":"(Select all that apply) Lossy compression:","o":["Usually achieves smaller sizes than lossless","Is often used for images, audio and video","Gives back an exact copy of the original when decompressed","Sacrifices some quality"],"a":[0,1,3],"why":"","fx":0},{"t":3,"ch":0,"q":"(Select all that apply) Which commands can compress a file?","o":["gzip","bzip2","zip","cat"],"a":[0,1,2],"why":"","fx":0},{"t":3,"ch":0,"q":"(Select all that apply) The three main modes of `tar` are:","o":["Create","Extract","List","Compress"],"a":[0,1,2],"why":"","fx":0},{"t":3,"ch":0,"q":"In `tar -czf foo.tar.gz bar`, what does the `f` flag do?","o":["Makes tar use the file named next as the archive","Prints each filename","Forces overwrite","Adds extra compression"],"a":[0],"why":"","fx":0},{"t":1,"ch":0,"q":"A copyleft license requires that:","o":["If you distribute the software, the source for your changes must be shared under the same terms","You give up your copyright","You provide support for modifications","You may never link against closed-source software"],"a":[0],"why":"","fx":0},{"t":1,"ch":0,"q":"The Linux kernel is distributed under:","o":["GPL version 2","MIT","BSD","Apache 2.0"],"a":[0],"why":"","fx":0},{"t":1,"ch":0,"q":"(Select all that apply) Creative Commons licenses let the author specify whether:","o":["Commercial use is allowed","Changes (derivatives) are allowed","Changes must be shared under the same license","The author receives royalties on every use"],"a":[0,1,2],"why":"","fx":0},{"t":1,"ch":0,"q":"(Select all that apply) Open source means:","o":["You can view the source code","You can modify and share it under the license terms","It can never be sold","You must provide support for it"],"a":[0,1],"why":"","fx":0},{"t":1,"ch":0,"q":"A virtualization host:","o":["Runs and manages one or more guest virtual machines","Is a guest running inside another guest","Is always a cloud service","Cannot run Linux"],"a":[0],"why":"","fx":0},{"t":3,"ch":0,"q":"Which command saves only the error messages from `ls /nonexistent` into `err.txt`?","o":["`ls /nonexistent > err.txt`","`ls /nonexistent 2> err.txt`","`ls /nonexistent >> err.txt`","`ls /nonexistent | err.txt`"],"a":[1],"why":"","fx":0},{"t":3,"ch":0,"q":"A pipe (`|`) lets you:","o":["Save command output to a file","Run two commands in sequence regardless of success","Send the output of one command to the input of another","Duplicate input to several commands"],"a":[2],"why":"","fx":0},{"t":3,"ch":0,"q":"(Select all that apply) Which display the contents of `names.txt` sorted?","o":["`sort names.txt`","`cat names.txt | sort`","`sort > names.txt`","`sort < names.txt`"],"a":[0,1,3],"why":"","fx":0},{"t":3,"ch":0,"q":"By default, `grep pattern file`:","o":["Prints every line containing the pattern","Prints only line numbers","Ignores case","Prints only lines that start with the pattern"],"a":[0],"why":"","fx":0},{"t":3,"ch":0,"q":"Which `grep` option makes the search ignore case?","o":["-n","-v","-i","-c"],"a":[2],"why":"","fx":0},{"t":3,"ch":0,"q":"Which `grep` option prefixes each match with its line number?","o":["-n","-l","-w","-r"],"a":[0],"why":"","fx":0},{"t":3,"ch":0,"q":"True or False: `grep` uses regular expressions, not shell glob characters, for its patterns (`*` means \"zero or more of the previous character\", not \"anything\").","o":["True","False"],"a":[0],"why":"","fx":0},{"t":3,"ch":0,"q":"(Select all that apply) Which commands let you page through a long file?","o":["less","more","cat","tee"],"a":[0,1],"why":"","fx":0},{"t":3,"ch":0,"q":"In `cut -d: -f1 /etc/passwd`, what does `-d:` do?","o":["Selects the first field","Sets the field delimiter to a colon","Deletes colons","Sorts descending"],"a":[1],"why":"","fx":0},{"t":3,"ch":0,"q":"In the same command, what does `-f1` do?","o":["Names the file","Forces output","Selects the first field","Selects the first character"],"a":[2],"why":"","fx":0},{"t":3,"ch":0,"q":"`echo \"hi\" > notes.txt` when `notes.txt` does not exist:","o":["Fails with an error","Creates the file containing hi","Prints hi only","Creates an empty file"],"a":[1],"why":"","fx":0},{"t":3,"ch":0,"q":"True or False: `echo \"hi\" >> notes.txt` adds to the end of an existing file without erasing it.","o":["True","False"],"a":[0],"why":"","fx":0},{"t":3,"ch":0,"q":"Which command sends normal output to `out.txt` and errors to `err.txt`?","o":["`cmd > out.txt 2> err.txt`","`cmd 2> out.txt > err.txt`","`cmd | out.txt | err.txt`","`cmd >> out.txt >> err.txt`"],"a":[0],"why":"","fx":0},{"t":3,"ch":0,"q":"What does `ls | wc -l` report?","o":["Bytes in the directory","Number of entries listed","Words in each filename","Longest filename"],"a":[1],"why":"","fx":0},{"t":3,"ch":0,"q":"A script's first line is `#!/bin/zsh`. This means:","o":["The line is an ordinary comment with no effect","Running the script launches /bin/zsh to interpret the rest of the file","The script is written in Perl","Only the root user may run it"],"a":[1],"why":"","fx":0},{"t":3,"ch":0,"q":"(Select all that apply) Suitable editors for writing shell scripts:","o":["vi","nano","A web browser","/bin/bash"],"a":[0,1],"why":"","fx":0},{"t":3,"ch":0,"q":"Most of nano's commands are given by pressing:","o":["Alt plus a character","Control plus a character","Mouse clicks","F1–F12"],"a":[1],"why":"","fx":0},{"t":3,"ch":0,"q":"What does this script do?\n  \nDIR=/tmp/work  \nif [ ! -d $DIR ]; then  \n mkdir $DIR  \nfi  \nA. Creates /tmp/work only if it doesn't already exist as a directory","o":["Deletes /tmp/work","Prints a message","Always fails"],"a":[0],"why":"","fx":0},{"t":3,"ch":0,"q":"In a script, `$1` is:","o":["A file named $1","The first argument passed to the script","The exit code of the last command","The process ID"],"a":[1],"why":"","fx":0},{"t":3,"ch":0,"q":"Which correctly stores the current directory in variable `A`?","o":["`A=pwd`","`pwd $A`","`A=$(pwd)` (or `A=`pwd``)","`pwd | $A`"],"a":[2],"why":"","fx":0},{"t":3,"ch":0,"q":"`$?` holds:","o":["The number of arguments","The current process ID","The exit code of the previous command","The user ID"],"a":[2],"why":"","fx":0},{"t":3,"ch":0,"q":"`if` treats a condition as true when the command's exit code is:","o":["0","1","255","Any non-zero value"],"a":[0],"why":"","fx":0},{"t":3,"ch":0,"q":"Which construct compares one value against several patterns?","o":["if","case","for","while"],"a":[1],"why":"","fx":0},{"t":3,"ch":0,"q":"What does `$(( $i + 1 ))` do?","o":["Runs the command stored in i","Evaluates to the value of i plus 1 (arithmetic expansion)","Returns the next argument","Stops a loop when i is 0"],"a":[1],"why":"","fx":0},{"t":3,"ch":0,"q":"Which makes a script runnable as `./myscript.sh`?","o":["`chmod +x myscript.sh`","`mv myscript.sh /bin`","`echo myscript.sh`","`cat myscript.sh`"],"a":[0],"why":"","fx":0},{"t":3,"ch":0,"q":"In `[ -f $1 ]`, what does `-f` test?","o":["That the argument is an existing regular file","That the argument is a directory","That the file is empty","That the file is writable"],"a":[0],"why":"","fx":0},{"t":4,"ch":0,"q":"(Select all that apply) Which are CPU word sizes used on Intel-compatible PCs?","o":["32-bit","64-bit","24-bit","48-bit"],"a":[0,1],"why":"","fx":0},{"t":4,"ch":0,"q":"(Select all that apply) Which are true of swap space (virtual RAM)?","o":["It lives on disk","It is used when physical RAM runs low","It is built into the CPU","It is another name for virtual memory"],"a":[0,1,3],"why":"","fx":0},{"t":4,"ch":0,"q":"(Select all that apply) Which are common hardware buses?","o":["PCI","USB","BIOS","RAM"],"a":[0,1],"why":"","fx":0},{"t":4,"ch":0,"q":"A division of a hard drive is called a:","o":["Partition","Label","Packet","Driver"],"a":[0],"why":"","fx":0},{"t":4,"ch":0,"q":"(Select all that apply) Which are partitioning schemes?","o":["MBR","GPT","BIOS","PXE"],"a":[0,1],"why":"","fx":0},{"t":4,"ch":0,"q":"True or False: `fdisk` is the classic tool for working with MBR-partitioned disks.","o":["True","False"],"a":[0],"why":"","fx":0},{"t":4,"ch":0,"q":"Which is the device file for the first IDE (PATA) hard drive?","o":["/dev/sda","/dev/hda","/dev/ide0","/dev/hd1"],"a":[1],"why":"","fx":0},{"t":4,"ch":0,"q":"Which device file is the first SCSI/SATA/USB disk?","o":["/dev/sda","/dev/hda","/dev/sd1","/dev/disk"],"a":[0],"why":"","fx":0},{"t":4,"ch":0,"q":"(Select all that apply) Which are video connector types?","o":["VGA","DVI","HDMI","AMD"],"a":[0,1,2],"why":"","fx":0},{"t":4,"ch":0,"q":"Software that lets the operating system communicate with a hardware device is called a:","o":["Driver","Package","Script","Partition"],"a":[0],"why":"","fx":0},{"t":4,"ch":0,"q":"(Select all that apply) Which tools work with GPT disks?","o":["gdisk","cgdisk","sgdisk","gfdisk"],"a":[0,1,2],"why":"","fx":0},{"t":4,"ch":0,"q":"The second partition on the first SATA disk is named:","o":["/dev/sda2","/dev/sdb1","/dev/sda02","/dev/hda2"],"a":[0],"why":"","fx":0},{"t":4,"ch":0,"q":"(Select all that apply) Which pseudo-filesystems expose information about the kernel, processes and hardware?","o":["/proc","/sys","/info","/devices"],"a":[0,1],"why":"","fx":0},{"t":4,"ch":0,"q":"The PID of the init (first) process is:","o":["0","1","100","It varies each boot"],"a":[1],"why":"","fx":0},{"t":4,"ch":0,"q":"(Select all that apply) `top` shows load averages for the last:","o":["1 minute","5 minutes","15 minutes","60 minutes"],"a":[0,1,2],"why":"","fx":0},{"t":4,"ch":0,"q":"True or False: a load average of 1.0 always means the system is fully loaded.","o":["True","False"],"a":[1],"why":"","fx":0},{"t":4,"ch":0,"q":"Which option style is traditional Unix?","o":["A single dash followed by letters, such as `-l`","Two dashes followed by a word, such as `--long`","No dash, such as `aux`","A slash, such as `/l`"],"a":[0],"why":"","fx":0},{"t":4,"ch":0,"q":"True or False: `/var` holds variable data that changes over time (logs, spool files, caches).","o":["True","False"],"a":[0],"why":"","fx":0},{"t":4,"ch":0,"q":"True or False: information about process 1 is in `/proc/1`.","o":["True","False"],"a":[0],"why":"","fx":0},{"t":4,"ch":0,"q":"(Select all that apply) Which show every process on the system?","o":["`ps`","`ps -ef`","`ps aux`","`ps -A`"],"a":[1,2,3],"why":"","fx":0},{"t":4,"ch":0,"q":"FHS stands for:","o":["File Hierarchy Standard","Filesystem Hierarchy Standard","Fast Host System","Free Hosting Software"],"a":[1],"why":"","fx":0},{"t":4,"ch":0,"q":"Which directory is the top of the filesystem tree?","o":["/root","/home","/","/var"],"a":[2],"why":"","fx":0},{"t":4,"ch":0,"q":"What does plain `ps` (no options) show?","o":["Every process on the system","Only processes started from your current terminal session","Only kernel threads","Only root's processes"],"a":[1],"why":"","fx":0},{"t":4,"ch":0,"q":"Which directory holds user home directories?","o":["/home","/root","/usr","/etc"],"a":[0],"why":"","fx":0},{"t":4,"ch":0,"q":"In networking, a \"service\" is best described as:","o":["A numeric address like an IP address","A feature one computer provides to another","A configuration file","Another name for a hostname"],"a":[1],"why":"","fx":0},{"t":4,"ch":0,"q":"(Select all that apply) Every network packet carries:","o":["The source IP address","The destination IP address","The name of the nearest router","The disk partition of the sender"],"a":[0,1],"why":"","fx":0},{"t":4,"ch":0,"q":"(Select all that apply) Which are valid IPv4 addresses?","o":["172.16.4.9","172.16.4.9.7","10.300.1.1","203.0.113.50"],"a":[0,3],"why":"","fx":0},{"t":4,"ch":0,"q":"(Select all that apply) Which commands display the routing table?","o":["`route`","`netstat -r`","`dig`","`ping`"],"a":[0,1],"why":"","fx":0},{"t":4,"ch":0,"q":"Which command logs you into a remote machine securely?","o":["`ssh`","`dig`","`ss`","`netstat`"],"a":[0],"why":"","fx":0},{"t":4,"ch":0,"q":"`service network restart` does which of these?","o":["Only re-reads config files without touching interfaces","Stops networking and then starts it again","Reboots the machine","Flushes the DNS cache only"],"a":[1],"why":"","fx":0},{"t":4,"ch":0,"q":"Which file lists the DNS name servers the system queries?","o":["`/etc/hosts`","`/etc/resolv.conf`","`/etc/resolve.conf`","`/etc/nsswitch.conf`"],"a":[1],"why":"","fx":0},{"t":4,"ch":0,"q":"Which command displays socket statistics and is the modern replacement for `netstat`?","o":["`ss`","`top`","`route`","`dig`"],"a":[0],"why":"","fx":0},{"t":4,"ch":0,"q":"Which command queries DNS servers to look up a hostname?","o":["`dig`","`ssh`","`route`","`ps`"],"a":[0],"why":"","fx":0},{"t":4,"ch":0,"q":"Which file maps hostnames to IP addresses locally, without using DNS?","o":["`/etc/hosts`","`/etc/resolv.conf`","`/etc/passwd`","`/etc/services`"],"a":[0],"why":"","fx":0},{"t":5,"ch":0,"q":"Which command shows your UID, primary GID and all group memberships?","o":["`whoami`","`id`","`who`","`users`"],"a":[1],"why":"","fx":0},{"t":5,"ch":0,"q":"Which command lists the users currently logged in?","o":["`who`","`whoami`","`id`","`uptime`"],"a":[0],"why":"whoami shows only your own name","fx":0},{"t":5,"ch":0,"q":"Which command shows the groups the user `alice` belongs to?","o":["`id alice`","`group alice`","`members alice`","`whoami alice`"],"a":[0],"why":"","fx":0},{"t":5,"ch":0,"q":"(Select all that apply) Which commands show how long the system has been up since boot?","o":["`uptime`","`w`","`who`","`id`"],"a":[0,1],"why":"","fx":0},{"t":5,"ch":0,"q":"Which command can read entries from the passwd database (the same data as `/etc/passwd`, plus LDAP or other sources)?","o":["`getent passwd`","`getpasswd`","`uptime`","`passwd -l`"],"a":[0],"why":"","fx":0},{"t":5,"ch":0,"q":"Which command prints only your current username?","o":["`whoami`","`id -G`","`who -a`","`w`"],"a":[0],"why":"","fx":0},{"t":5,"ch":0,"q":"On most distributions, low UIDs (below about 500 or 1000, depending on the distro) are normally used for:","o":["Human login users","System accounts such as service daemons","Group accounts only","Remote users only"],"a":[1],"why":"","fx":0},{"t":5,"ch":0,"q":"After a user account is deleted, files it owned (and not removed) will:","o":["Show the numeric UID as the owner instead of a name","Be deleted automatically","Be assigned to root automatically","Become unreadable to everyone"],"a":[0],"why":"","fx":0},{"t":5,"ch":0,"q":"Which command shows recent login history, including a user's last logins?","o":["`last`","`history`","`login`","`shell`"],"a":[0],"why":"","fx":0},{"t":5,"ch":0,"q":"When no GID is given, `groupadd` picks the next free number after checking:","o":["`/etc/group`","`/etc/shadow`","`/etc/hosts`","`/etc/usr`"],"a":[0],"why":"","fx":0},{"t":5,"ch":0,"q":"Which command, run as root, locks the account `dana` so the password can't be used to log in?","o":["`usermod -L dana`","`usermod -l dana`","`usermod -d dana`","`usermod -D dana`"],"a":[0],"why":"","fx":0},{"t":5,"ch":0,"q":"Which directory normally contains users' home directories?","o":["`/home`","`/user`","`/rootfs`","`/var/home`"],"a":[0],"why":"","fx":0},{"t":5,"ch":0,"q":"What does `userdel -r erin` do?","o":["Removes the account and its home directory and mail spool","Removes only the account and keeps all files","Asks before deleting each file","Deletes every file on the system owned by erin"],"a":[0],"why":"","fx":0},{"t":5,"ch":0,"q":"Which command unlocks the account again after `usermod -L dana`?","o":["`usermod -U dana`","`usermod -u dana`","`usermod -R dana`","`passwd -d dana`"],"a":[0],"why":"","fx":0},{"t":5,"ch":0,"q":"Which command gives user rwx, group rwx and other r-x on a file?","o":["`chmod 775 file`","`chmod 777 file`","`chmod 757 file`","`chmod 755 file`"],"a":[0],"why":"","fx":0},{"t":5,"ch":0,"q":"Which mode lets every user create, list and delete files in a shared directory?","o":["750","777","755","644"],"a":[1],"why":"","fx":0},{"t":5,"ch":0,"q":"Who can normally use `chgrp` on a file?","o":["Only root","The file's owner (to a group they belong to) and root","Any member of the file's current group","Any user"],"a":[1],"why":"","fx":0},{"t":5,"ch":0,"q":"Who can normally use `chmod` on a file?","o":["Only root","Any member of the file's group","The file's owner and root","Any user with read permission"],"a":[2],"why":"","fx":0},{"t":5,"ch":0,"q":"(Select all that apply) Which commands set the owner of `report` to `sam` and the group to `staff`?","o":["`chown sam staff report`","`chown sam:staff report`","`chown sam.staff report`","`chown sam+staff report`"],"a":[1,2],"why":"","fx":0},{"t":5,"ch":0,"q":"What octal mode equals `rw-r-----`?","o":["640","604","660","740"],"a":[0],"why":"","fx":0},{"t":5,"ch":0,"q":"What does the sticky bit do on a shared directory?","o":["Only a file's owner (or the directory owner or root) can delete or rename that file","New files inherit the directory's group","Files run as their owner","Files cannot be read by others"],"a":[0],"why":"","fx":0},{"t":5,"ch":0,"q":"Which command sets the sticky bit on `/data/drop` while keeping rwx for everyone?","o":["`chmod 1777 /data/drop`","`chmod 2777 /data/drop`","`chmod 4777 /data/drop`","`chmod 0777 /data/drop`"],"a":[0],"why":"","fx":0},{"t":5,"ch":0,"q":"What does setuid on an executable do?","o":["Runs the program with the privileges of the file's owner","Changes the file's owner each time it runs","Prevents the owner from being changed","Makes new files in a directory inherit the owner"],"a":[0],"why":"","fx":0},{"t":5,"ch":0,"q":"Which command sets setgid on `/data/team` (keeping rwx for everyone)?","o":["`chmod 2777 /data/team`","`chmod 1777 /data/team`","`chmod 4777 /data/team`","`chmod 0777 /data/team`"],"a":[0],"why":"","fx":0},{"t":5,"ch":0,"q":"(Select all that apply) Which commands show information about a directory itself rather than its contents?","o":["`ls -ld /etc`","`ls -d /etc`","`ls -h /etc`","`ld -a /etc`"],"a":[0,1],"why":"","fx":0},{"t":2,"ch":0,"q":"Which file descriptor number is standard error?","o":["0","1","2","3"],"a":[2],"why":"","fx":0},{"t":3,"ch":0,"q":"(Select all that apply) Which are true of `grep`?","o":["It prints lines matching a pattern","`-n` adds line numbers to the matches","It is case-insensitive by default","`-i` makes the match case-insensitive"],"a":[0,1,3],"why":"","fx":0},{"t":3,"ch":0,"q":"(Select all that apply) Which commands let you page through a text file?","o":["`less`","`more`","`cat` (dumps it all at once)","`nl`"],"a":[0,1],"why":"","fx":0},{"t":3,"ch":0,"q":"Which command prints a file with numbered lines?","o":["`nl`","`ln`","`sort`","`num`"],"a":[0],"why":"","fx":0},{"t":1,"ch":0,"q":"(Select all that apply) Which are suitable for writing a shell script?","o":["`nano`","`vi`","A graphical browser","A word processor that saves in a binary format"],"a":[0,1],"why":"","fx":0},{"t":3,"ch":0,"q":"(Select all that apply) Which statements about loops are correct?","o":["A `for` loop iterates over a list of items","A `while` loop re-tests a condition each cycle","A `for` loop re-tests a condition each cycle but has no list","A `while` loop always runs over a fixed list"],"a":[0,1],"why":"","fx":0},{"t":2,"ch":0,"q":"Which line correctly assigns the text Hello to a shell variable?","o":["`A=\"Hello\"`","`$A=\"Hello\"`","`A = \"Hello\"`","`echo \"Hello\" > $A`"],"a":[0],"why":"","fx":0},{"t":2,"ch":0,"q":"Which assigns the current directory to a variable?","o":["`A=$(pwd)` or `A=`pwd``","`A=pwd`","`pwd | $A`","`A=cwd`"],"a":[0],"why":"","fx":0},{"t":3,"ch":0,"q":"What does `$(( i + 1 ))` (or `$(( $i + 1 ))`) do?","o":["Evaluates arithmetic: the value of i plus 1","Runs the command stored in i","Returns the first script argument","Stops a loop when i is 0"],"a":[0],"why":"","fx":0},{"t":2,"ch":0,"q":"(Select all that apply) Which are CPU modes for Intel-compatible PCs?","o":["32-bit","64-bit","48-bit","24-bit"],"a":[0,1],"why":"","fx":0},{"t":2,"ch":0,"q":"(Select all that apply) Which statements about swap (virtual RAM) are true?","o":["It is also called swap space","It is used when physical RAM runs low","It lives on disk","It is stored inside the CPU"],"a":[0,1,2],"why":"","fx":0},{"t":3,"ch":0,"q":"(Select all that apply) Which commands show CPU details?","o":["`lscpu`","`cat /proc/cpuinfo`","`showcpu`","`lspic`"],"a":[0,1],"why":"","fx":0},{"t":5,"ch":0,"q":"(Select all that apply) Which files hold user account data on a typical system?","o":["`/etc/passwd`","`/etc/shadow`","`/etc/group`","`/etc/passwords`"],"a":[0,1,2],"why":"","fx":0},{"t":5,"ch":0,"q":"Which file holds the hashed passwords?","o":["`/etc/shadow`","`/etc/passwd`","`/etc/group`","`/etc/usr`"],"a":[0],"why":"","fx":0},{"t":5,"ch":0,"q":"Which `useradd` option sets a specific UID? A different primary group? Extra groups?","o":["`-u`, `-g`, `-G`","`-U`, `-G`, `-g`","`-M`, `-u`, `-G`","`-g`, `-u`, `-U`"],"a":[0],"why":"","fx":0},{"t":5,"ch":0,"q":"Which command modifies an existing user?","o":["`usermod`","`moduser`","`useradd`","`adduser`"],"a":[0],"why":"","fx":0},{"t":5,"ch":0,"q":"(Select all that apply) Which are ways of specifying permissions with `chmod`?","o":["Octal (numeric)","Symbolic","Hexadecimal","Primary"],"a":[0,1],"why":"","fx":0},{"t":5,"ch":0,"q":"(Select all that apply) What does setgid on a directory do?","o":["New files inherit the directory's group","Files can only be set to a different owner by root","It is shown as `s` in the group execute position","It stops the group owner of files being changed"],"a":[0,2],"why":"","fx":0},{"t":5,"ch":0,"q":"Which command shows the last login time for users?","o":["`last` (or `lastlog`)","`history`","`login`","`shell`"],"a":[0],"why":"","fx":0},{"t":1,"ch":0,"q":"A kernel bundled with utilities, management tools and applications is called a:","o":["Distribution","Compiler","Shell","Driver"],"a":[0],"why":"","fx":0},{"t":1,"ch":0,"q":"A project that publishes a new version every six months has a six-month:","o":["Release cycle","Reboot cycle","Swap cycle","Link cycle"],"a":[0],"why":"","fx":0},{"t":2,"ch":0,"q":"(Select all that apply) Which are true of macOS (formerly OS X)?","o":["Parts derive from BSD code","It is derived from the Linux kernel","It is closely tied to Apple hardware","It is a certified UNIX system"],"a":[0,2,3],"why":"","fx":0},{"t":1,"ch":0,"q":"(Select all that apply) Which are true of Microsoft Windows?","o":["It has desktop and server editions","It includes PowerShell for scripting","It is derived from Linux","It generally keeps backward compatibility with older versions"],"a":[0,1,3],"why":"","fx":0},{"t":2,"ch":0,"q":"(Select two) Which describe an interpreted language?","o":["Translated to machine instructions while the program runs","Always faster than compiled code","Usually quicker to write and change than compiled code","Must be linked before running"],"a":[0,2],"why":"","fx":0},{"t":2,"ch":0,"q":"(Select two) The two main families of Linux shells descend from:","o":["Bourne shell","C shell","Emacs","Python"],"a":[0,1],"why":"","fx":0},{"t":1,"ch":0,"q":"(Select two) In virtualization:","o":["The host runs the virtual machines","The guest is a virtual machine","The guest runs the virtual machines","Host and guest mean the same thing"],"a":[0,1],"why":"","fx":0},{"t":1,"ch":0,"q":"A copyleft licence requires that:","o":["Redistributed modified versions must also make their source available under the same terms","You give up your copyright","You must support your changes","You may not use the software commercially"],"a":[0],"why":"","fx":0},{"t":4,"ch":0,"q":"(Select two) The Free Software Foundation holds that software should be free to:","o":["Share","Modify","Never be sold","Have no copyright at all"],"a":[0,1],"why":"","fx":0},{"t":2,"ch":0,"q":"Which command prints text to the screen?","o":["`echo`","`show`","`say`","`eval`"],"a":[0],"why":"","fx":0},{"t":2,"ch":0,"q":"Which command lists previously entered commands?","o":["`history`","`recall`","`log`","`exec`"],"a":[0],"why":"","fx":0},{"t":4,"ch":0,"q":"Extra package documentation is usually found under:","o":["`/usr/share/doc`","`/var/doc`","`/usr/software/doc`","`/lib/doc`"],"a":[0],"why":"","fx":0},{"t":2,"ch":0,"q":"Which command searches a file-name database for any kind of file?","o":["`locate`","`whatis`","`apropos`","`man`"],"a":[0],"why":"","fx":0},{"t":4,"ch":0,"q":"The top of the Linux directory tree is written:","o":["`/`","`C:`","`/root`","`/home`"],"a":[0],"why":"","fx":0},{"t":2,"ch":0,"q":"Which `rm` option asks before each deletion?","o":["`-i`","`-f`","`-r`","`-p`"],"a":[0],"why":"-f forces without asking, -r is recursive, -v is verbose","fx":0},{"t":3,"ch":0,"q":"Which data should use lossless compression?","o":["A log file","A streamed movie","A casual photo shared online","A low-bitrate podcast"],"a":[0],"why":"","fx":0},{"t":3,"ch":0,"q":"(Select two) You run `gzip data.tar`. What happens?","o":["`data.tar.gz` is created","`data.tar` is removed","An error: no output name given","The archive is extracted"],"a":[0,1],"why":"","fx":0},{"t":3,"ch":0,"q":"Which command lists the contents of `foo.tar.gz` without extracting it?","o":["`tar -tzf foo.tar.gz`","`tar -xzf foo.tar.gz`","`tar -czf foo.tar.gz`","`tar -tjf foo.tar.gz`"],"a":[0],"why":"","fx":0},{"t":3,"ch":0,"q":"Error messages go by default to:","o":["STDERR","STDIN","STDOUT only","`/var/log`"],"a":[0],"why":"","fx":0},{"t":3,"ch":0,"q":"Which shows only lines beginning with `test`?","o":["`grep '^test' file.txt`","`grep 'test$' file.txt`","`grep '*test' file.txt`","`grep '&test' file.txt`"],"a":[0],"why":"","fx":0},{"t":3,"ch":0,"q":"Which shows lines containing either `start` or `end`?","o":["`egrep 'start|end' file.txt`","`egrep start&end file.txt`","`egrep start end file.txt`","`grep start|end file.txt` (unquoted)"],"a":[0],"why":"","fx":0},{"t":3,"ch":0,"q":"A script's first line is `#!/bin/csh`. This means:","o":["The script is run by `/bin/csh`","It is just a comment with no effect","It is a Perl script","It enables C shell compatibility mode"],"a":[0],"why":"","fx":0},{"t":4,"ch":0,"q":"Most `nano` commands are:","o":["Control key plus another key","Mouse clicks","Escape sequences","Function keys only"],"a":[0],"why":"","fx":0},{"t":3,"ch":0,"q":"In shell scripting, `if` treats which exit code as true?","o":["0","1","2","255"],"a":[0],"why":"","fx":0},{"t":4,"ch":0,"q":"(Select two) Valid partition table types are:","o":["GPT","MBR","BIOS","PC"],"a":[0,1],"why":"","fx":0},{"t":4,"ch":0,"q":"Software that lets the OS talk to hardware is a:","o":["Driver","Package","Program","Instruction"],"a":[0],"why":"","fx":0},{"t":4,"ch":0,"q":"`free` reports:","o":["Memory usage","Disk usage","CPU usage","Package usage"],"a":[0],"why":"","fx":0},{"t":2,"ch":0,"q":"Which file holds the options passed to the kernel at boot?","o":["`/proc/cmdline`","`/proc/kargs`","`/proc/kernel`","`/proc/kopts`"],"a":[0],"why":"","fx":0},{"t":2,"ch":0,"q":"Which file makes `/proc/sys` kernel settings permanent?","o":["`/etc/sysctl.conf`","`/etc/procsys.conf`","`/etc/sysinfo.conf`","`/etc/procctl.conf`"],"a":[0],"why":"","fx":0},{"t":2,"ch":0,"q":"Which command shows a Linux system's IP address?","o":["`ifconfig` (or `ip addr`)","`ipconfig`","`dig`","`route`"],"a":[0],"why":"","fx":0},{"t":4,"ch":0,"q":"`service network restart` does what?","o":["Stops networking, then starts it again, re-reading the configuration","Reboots the machine","Only re-reads `resolv.conf`","Brings up interfaces without taking any down"],"a":[0],"why":"","fx":0},{"t":2,"ch":0,"q":"Which tool displays socket statistics for all major socket types?","o":["`ss`","`route`","`ifconfig`","`top`"],"a":[0],"why":"","fx":0},{"t":5,"ch":0,"q":"Which shows the groups user `bob` belongs to?","o":["`id bob`","`group bob`","`all bob`","`whoami bob`"],"a":[0],"why":"","fx":0},{"t":5,"ch":0,"q":"(Select two) Which `usermod` options set a user's group(s)?","o":["`-g`","`-G`","`-s`","`-S`"],"a":[0,1],"why":"","fx":0},{"t":5,"ch":0,"q":"Which command, run as root, stops `bob` from logging in with a password by locking the account?","o":["`usermod -L bob`","`usermod -l bob`","`usermod -d bob`","`usermod -D bob`"],"a":[0],"why":"","fx":0},{"t":4,"ch":0,"q":"User home directories normally live under:","o":["`/home`","`/user`","`/rootfs`","`/`"],"a":[0],"why":"","fx":0},{"t":4,"ch":0,"q":"Low GIDs (under 500 or 1000) are usually for:","o":["System groups","User private groups","Administrators only","Remote users"],"a":[0],"why":"","fx":0},{"t":5,"ch":0,"q":"Which sets setuid on `/usr/bin/prog`?","o":["`chmod 4755 /usr/bin/prog`","`chmod 2755 /usr/bin/prog`","`chmod 1755 /usr/bin/prog`","`chmod 0755 /usr/bin/prog`"],"a":[0],"why":"","fx":0},{"t":5,"ch":0,"q":"Setgid on a directory:","o":["Makes new files take the directory's group","Does nothing","Runs scripts in it as the group","Is not allowed"],"a":[0],"why":"","fx":0},{"t":1,"ch":3,"q":"Which package manager is used on Fedora?","o":["apt","dnf","zypper","pacman"],"a":[1],"why":"","fx":0},{"t":1,"ch":3,"q":"Which is a database server?","o":["Nginx","PostgreSQL","Thunderbird","GIMP"],"a":[1],"why":"","fx":0},{"t":1,"ch":4,"q":"Which license requires derivative works to be distributed under the same license?","o":["MIT","BSD","GPL","Apache"],"a":[2],"why":"Copyleft","fx":0},{"t":1,"ch":4,"q":"Which is NOT one of the four freedoms?","o":["Run the program for any purpose","Study and change the source","Redistribute copies","Receive the software at no cost"],"a":[3],"why":"Free means freedom, not price","fx":0},{"t":1,"ch":4,"q":"Which describes a Linux kernel license?","o":["Proprietary","GPL","BSD","MIT"],"a":[1],"why":"","fx":0},{"t":2,"ch":5,"q":"Which quoting prevents variable expansion?","o":["\"$HOME\"","'$HOME'","$HOME","{$HOME}"],"a":[1],"why":"","fx":0},{"t":2,"ch":5,"q":"Which makes a variable visible to child processes?","o":["set","export","env","unset"],"a":[1],"why":"","fx":0},{"t":2,"ch":5,"q":"Which command prints its arguments to standard output?","o":["type","print","echo","say"],"a":[2],"why":"","fx":0},{"t":2,"ch":5,"q":"Which command lists commands you ran earlier?","o":["last","history","log","recall"],"a":[1],"why":"last shows logins, not commands","fx":0},{"t":2,"ch":5,"q":"Which command creates a shortcut name for another command?","o":["alias","In","shortcut","export"],"a":[0],"why":"Example: alias ll='ls -l'","fx":0},{"t":2,"ch":5,"q":"Which bash built-in tells you whether a name is an alias, built-in or file?","o":["type","file","whatis","stat"],"a":[0],"why":"Example: type cd","fx":0},{"t":2,"ch":5,"q":"What does echo $((3+4)) print?","o":["34","7","344","(3+4)"],"a":[1],"why":"$(()) is arithmetic expansion","fx":0},{"t":2,"ch":5,"q":"Which environment variable holds the current user's login name?","o":["PWD","UID","USER","SHELL"],"a":[2],"why":"Try echo $USER","fx":0},{"t":2,"ch":6,"q":"Which command displays a manual page?","o":["help","man","info -m","doc"],"a":[1],"why":"","fx":0},{"t":2,"ch":6,"q":"Which gives the path of a command?","o":["which","whatis","apropos","echo"],"a":[0],"why":"","fx":0},{"t":2,"ch":6,"q":"Which command shows a one-line description of a command?","o":["whatis","locate","which","whereis"],"a":[0],"why":"whatis reads the manual page's short description","fx":0},{"t":2,"ch":6,"q":"Which command searches manual page descriptions for a keyword?","o":["pwd","apropos","which","type"],"a":[1],"why":"man -k does the same thing","fx":0},{"t":2,"ch":6,"q":"In less, which key starts a forward search?","o":["q","a","/","?"],"a":[2],"why":"? searches backward, n repeats the search","fx":0},{"t":2,"ch":7,"q":"Which command searches a live filesystem for files named *.conf?","o":["locate","whereis","find","which"],"a":[2],"why":"Locate uses a database","fx":0},{"t":2,"ch":7,"q":"Which command shows the current directory?","o":["cd","ls","pwd","dir"],"a":[2],"why":"","fx":0},{"t":2,"ch":7,"q":"A file whose name starts with a dot is:","o":["A directory","Hidden from a normal ls","Read-only","Executable"],"a":[1],"why":"Use ls -a to show hidden files","fx":0},{"t":2,"ch":7,"q":"Which find option matches by file name?","o":["-type","-user","-size","-name"],"a":[3],"why":"Example: find /etc -name '*.conf'","fx":0},{"t":2,"ch":7,"q":"Which path is an absolute path?","o":["../etc","/etc/hosts","docs/notes.txt","./script.sh"],"a":[1],"why":"Absolute paths start at the root directory /","fx":0},{"t":2,"ch":7,"q":"Which ls option sorts by file size, largest first?","o":["ls -u","ls -r","ls -S","ls -t"],"a":[2],"why":"-t sorts by modification time","fx":0},{"t":2,"ch":8,"q":"Which glob matches file1.txt and file2.txt but not file10.txt?","o":["file*.txt","file?.txt","file[].txt","file.txt"],"a":[1],"why":"","fx":0},{"t":2,"ch":8,"q":"Which command copies a directory and its contents?","o":["cp -d","mv -r","rm -c","cp +"],"a":[3],"why":"-r means recursive","fx":0},{"t":2,"ch":8,"q":"Which command tells you what type of data a file contains?","o":["head","stat -t","type","file"],"a":[3],"why":"For example: file photo.jpg","fx":0},{"t":2,"ch":8,"q":"What does cp -i do?","o":["Copies only newer files","Asks before overwriting an existing file","Copies in the background","Copies hidden files"],"a":[1],"why":"-i means interactive","fx":0},{"t":3,"ch":9,"q":"Which creates an xz-compressed tar archive?","o":["tar -czf","tar -cjf","tar -cJf","Zip -x"],"a":[2],"why":"","fx":0},{"t":3,"ch":9,"q":"Which command compresses a file with gzip and replaces it with file.gz?","o":["gunzip file","tar -x file","gzip file","zip file"],"a":[2],"why":"gunzip reverses it","fx":0},{"t":3,"ch":9,"q":"Which tool compresses files to the.xz format?","o":["gzip","compress","bzip2","XZ"],"a":[3],"why":"gzip gives.gz, bzip2 gives.bz2","fx":0},{"t":3,"ch":10,"q":"Which command sends the stdout of ls into wc -l?","o":["ls > wc -l","ls < wc -l","ls | wc -l","ls >> wc -l"],"a":[2],"why":"","fx":0},{"t":3,"ch":10,"q":"Difference between > and |?","o":["> sends output to a file, | sends it to another command","They are identical","| sends output to a file, > to a command","> only works with stderr"],"a":[0],"why":"","fx":0},{"t":3,"ch":10,"q":"Which option makes grep ignore case?","o":["-V","-r","-i","-c"],"a":[2],"why":"","fx":0},{"t":3,"ch":10,"q":"* Which appends stdout to a file?","o":[">",">>","<","Dd |"],"a":[1],"why":"","fx":0},{"t":3,"ch":10,"q":"Which option counts lines?","o":["wc -w","wc -c","wc -l","wc -m"],"a":[2],"why":"","fx":0},{"t":3,"ch":10,"q":"Which regex matches lines starting with \"root\"?","o":["root$","\"root",".root","*root"],"a":[1],"why":"","fx":0},{"t":3,"ch":10,"q":"Which command displays the last 10 lines and follows new ones?","o":["head -f","tail -f","cat -f","less -n"],"a":[1],"why":"","fx":0},{"t":3,"ch":10,"q":"What does grep -v error log.txt print?","o":["The count of matches","Lines that do not contain error","Lines that contain error","Only the first match"],"a":[1],"why":"-v inverts the match","fx":0},{"t":3,"ch":10,"q":"Which command sorts lines numerically?","o":["sort -u","sort -n","sort -f","sort -r"],"a":[1],"why":"-r reverses, -u removes duplicates","fx":0},{"t":3,"ch":10,"q":"What does sort < names.txt do?","o":["Pipes sort into names.txt","Writes sorted output to names.txt","Appends names.txt to sort","Reads names.txt as the input of sort"],"a":[3],"why":"< redirects a file into standard input","fx":0},{"t":3,"ch":10,"q":"What does grep -r do?","o":["Searches files in directories recursively","Replaces text","Reads from a pipe only","Reverses the match"],"a":[0],"why":"-v inverts the match, -i ignores case","fx":0},{"t":3,"ch":10,"q":"Which grep option prints line numbers with the matches?","o":["-W","-n","-c","-l"],"a":[1],"why":"-| prints file names, -c counts","fx":0},{"t":3,"ch":10,"q":"Which grep option enables extended regular expressions?","o":["-L","-W","-E","-x"],"a":[2],"why":"egrep is the old name for grep -E","fx":0},{"t":3,"ch":10,"q":"Which operator redirects standard error?","o":["2>",">>","O<","1>"],"a":[0],"why":"1> is stdout and O< is stdin","fx":0},{"t":3,"ch":11,"q":"Which variable holds the number of arguments in a script?","o":["$?","$@","$#","$0"],"a":[2],"why":"","fx":0},{"t":3,"ch":11,"q":"What does $? hold?","o":["PID of shell","Exit status of the last command","Number of arguments","Script name"],"a":[1],"why":"","fx":0},{"t":3,"ch":11,"q":"A script starts with which line to use bash?","o":["//bin/bash","#!/bin/bash","!#/bin/bash","#bash"],"a":[1],"why":"","fx":0},{"t":3,"ch":11,"q":"In a script, what does $1 hold?","o":["The script name","The exit status","The first argument","The number of arguments"],"a":[2],"why":"$0 is the script name, $# the count, $? the exit status","fx":0},{"t":3,"ch":11,"q":"How do you make script.sh executable?","o":["chown +x script.sh","umask +x script.sh","chmod +r script.sh","chmod +x script.sh"],"a":[3],"why":"Then run it with./script.sh","fx":0},{"t":3,"ch":11,"q":"Which special variable expands to all of a script's arguments?","o":["$0","$?","$@","$#"],"a":[2],"why":"$# is the count, $0 the script name","fx":0},{"t":3,"ch":11,"q":"Which command runs a script in the current shell instead of a new one?","o":["bash script.sh","source script.sh","chmod script.sh","./script.sh"],"a":[1],"why":"A dot does the same:. script.sh","fx":0},{"t":3,"ch":11,"q":"What does ! mean in [! -f file ]?","o":["It expands history","It runs the test in the background","It ends the script","It negates the test"],"a":[3],"why":"The test is true when the file does not exist","fx":0},{"t":3,"ch":11,"q":"Which special variable holds the PID of the current shell?","o":["$l!","$?","$#","$$"],"a":[3],"why":"$! is the PID of the last background job","fx":0},{"t":3,"ch":11,"q":"What does this script do?","o":["Creates /tmp/work only if it doesn't already exist as a directory","Deletes /tmp/work","Prints a message","Always fails"],"a":[0],"why":"DIR=/tmp/work if [ ! -d $DIR ]; then mkdir $DIR fi","fx":0},{"t":4,"ch":12,"q":"Which shows the free memory?","o":["df","du","free","lsblk"],"a":[2],"why":"","fx":0},{"t":4,"ch":12,"q":"Which command shows free and used space on mounted filesystems?","o":["df -h","free -h","fdisk -|","lsblk"],"a":[0],"why":"free shows memory, lsblk lists block devices","fx":0},{"t":4,"ch":12,"q":"Which command lists block devices such as disks and partitions?","o":["lsblk","lspci","lsusb","lsmod"],"a":[0],"why":"lsusb lists USB devices, lspci lists PCI devices","fx":0},{"t":4,"ch":12,"q":"Which command shows the disk space used by a directory tree?","o":["df -h","du-sh","lsblk","free -h"],"a":[1],"why":"du = disk usage of files. df = free space of filesystems","fx":0},{"t":4,"ch":12,"q":"What is the usual boot order on a Linux PC?","o":["Firmware, bootloader, kernel, init","Bootloader, init, kernel, firmware","Kernel, firmware, bootloader, init","Init, kernel, bootloader, firmware"],"a":[0],"why":"The firmware is UEFI or BIOS","fx":0},{"t":4,"ch":13,"q":"Which directory holds system log files?","o":["/etc/log","/var/log","/usr/log","/opt/log"],"a":[1],"why":"","fx":0},{"t":4,"ch":13,"q":"Which command shows kernel messages from boot?","o":["dmesg","lsmod","ps","uname"],"a":[0],"why":"","fx":0},{"t":4,"ch":13,"q":"Which directory contains configuration files?","o":["/etc","/bin","/dev","/proc"],"a":[0],"why":"","fx":0},{"t":4,"ch":13,"q":"Which command lists processes in real time?","o":["ps","top","pstree","jobs"],"a":[1],"why":"","fx":0},{"t":4,"ch":13,"q":"Which file contains CPU information?","o":["/etc/cpu","/var/cpuinfo","/proc/cpuinfo","/home/cpu"],"a":[2],"why":"/proc is a virtual filesystem","fx":0},{"t":4,"ch":13,"q":"Which directory holds device files?","o":["/etc","/dev","/proc","/sys/dev"],"a":[1],"why":"For example /dev/sda is the first SATA disk","fx":0},{"t":4,"ch":13,"q":"Which command shows the running kernel release?","o":["uname -r","dmesg","lsmod","hostname"],"a":[0],"why":"uname -a shows everything","fx":0},{"t":4,"ch":13,"q":"Which directory holds users' home directories?","o":["/srv","/home","/usr","/root"],"a":[1],"why":"root's own home directory is /root","fx":0},{"t":4,"ch":13,"q":"Which command shows how long the system has been running?","o":["who","uptime","hostname","date"],"a":[1],"why":"It also prints the load averages","fx":0},{"t":4,"ch":14,"q":"Which file lists DNS servers?","o":["/etc/hosts","/etc/hostname","/etc/resolv.conf","/etc/services"],"a":[2],"why":"","fx":0},{"t":4,"ch":14,"q":"How many bits is an IPv6 address?","o":["32","64","128","256"],"a":[2],"why":"","fx":0},{"t":4,"ch":14,"q":"Which is a private IPv4 address?","o":["8.8.8.8","172.20.1.5","200.1.1.1","100.0.0.1"],"a":[1],"why":"","fx":0},{"t":4,"ch":14,"q":"Which command queries DNS?","o":["ping","dig","ip","ss"],"a":[1],"why":"","fx":0},{"t":4,"ch":14,"q":"Which port is HTTPS?","o":["80","22","443","25"],"a":[2],"why":"","fx":0},{"t":4,"ch":14,"q":"Which command displays the system's hostname?","o":["uname -r","whoami","ifconfig","hostname"],"a":[3],"why":"uname -r shows the kernel release","fx":0},{"t":4,"ch":14,"q":"How many bits is an IPv4 address?","o":["16","32","128","64"],"a":[1],"why":"IPv6 addresses are 128 bits","fx":0},{"t":4,"ch":14,"q":"Which file maps hostnames to IP addresses locally?","o":["/etc/hostname","/etc/network","/etc/hosts","/etc/resolv.conf"],"a":[2],"why":"/etc/hostname holds the name, resolv.conf lists DNS servers","fx":0},{"t":5,"ch":15,"q":"Where are password hashes stored?","o":["/etc/passwd","/etc/shadow","/etc/group","/etc/sudoers"],"a":[1],"why":"","fx":0},{"t":5,"ch":15,"q":"What is root's UID?","o":["1","1000","O","100"],"a":[2],"why":"","fx":0},{"t":5,"ch":15,"q":"Which file contains the list of groups?","o":["/etc/group","/etc/groups.conf","/etc/shadow","/etc/sudoers"],"a":[0],"why":"","fx":0},{"t":5,"ch":15,"q":"Which command lists the UID and groups of the current user?","o":["whoami","id","who","users"],"a":[1],"why":"","fx":0},{"t":5,"ch":15,"q":"Regular user accounts on modern distributions usually start at which UID?","o":["1000","O","100","65534"],"a":[0],"why":"UID O is root. Lower numbers are system accounts","fx":0},{"t":5,"ch":15,"q":"Which file stores user account information, but not password hashes?","o":["/etc/passwd","/etc/login","/etc/shadow","/etc/group"],"a":[0],"why":"Hashes live in /etc/shadow","fx":0},{"t":5,"ch":15,"q":"Which command displays your current user name?","o":["last","who","users","whoami"],"a":[3],"why":"who lists everyone logged in","fx":0},{"t":5,"ch":15,"q":"Which command shows recent logins?","o":["lastlog -x","history","last","who -b"],"a":[2],"why":"It reads /var/log/wtmp","fx":0},{"t":5,"ch":15,"q":"What does the second field of an /etc/shadow entry hold?","o":["The login shell","The home directory","The UID","The password hash"],"a":[3],"why":"The first field is the user name","fx":0},{"t":5,"ch":15,"q":"What does a! at the start of the hash field in [etc/shadow mean?","o":["Password login is locked for that account","The account is a group","The password is empty","The user is root"],"a":[0],"why":"usermod -L adds it, usermod -U removes it","fx":0},{"t":5,"ch":15,"q":"What permissions should a private SSH key file have?","o":["777","755","644","600"],"a":[3],"why":"SSH refuses keys that others can read","fx":0},{"t":5,"ch":16,"q":"Which command adds alice to group dev without removing other groups?","o":["usermod -G dev alice","usermod -aG dev alice","groupadd dev alice","useradd dev alice"],"a":[1],"why":"","fx":0},{"t":5,"ch":16,"q":"Which command creates a user and a home directory?","o":["useradd -r","usermod -m","passwd -m","useradd -m"],"a":[3],"why":"-r would create a system account","fx":0},{"t":5,"ch":16,"q":"Which command locks a user's password?","o":["userdel -L","usermod -U","usermod -L","passwd -x"],"a":[2],"why":"-U unlocks it again","fx":0},{"t":5,"ch":16,"q":"Which directory holds the default files copied into a new user's home?","o":["/usr/skel","/etc/default","/etc/skel","/home/default"],"a":[2],"why":"Put files there to give every new user a starting set","fx":0},{"t":5,"ch":17,"q":"Which command changes a file's group?","o":["chown only","chgrp","chmod","usermod"],"a":[1],"why":"","fx":0},{"t":5,"ch":17,"q":"What does chmod u+x file do?","o":["Adds execute permission for the owner","Changes the owner","Removes execute from the group","Adds execute for everyone"],"a":[0],"why":"u = user/owner, g = group, 0 = others, a = all","fx":0},{"t":5,"ch":17,"q":"Which command changes a file's owner?","o":["chgrp","umask","chmod","chown"],"a":[3],"why":"chgrp changes the group, chmod changes permissions","fx":0},{"t":5,"ch":17,"q":"What is the octal value of the permissions r-x?","o":["7","3","5","6"],"a":[2],"why":"r=4, w=2, x=1, so 4+1=5","fx":0},{"t":5,"ch":17,"q":"Which numeric mode gives rw-rw-r--?","o":["666","755","664","646"],"a":[2],"why":"6 =rw-, 6 =rw-, 4 =r--","fx":0},{"t":5,"ch":17,"q":"Which option makes chown apply recursively?","o":["-f","-R","-V","-r"],"a":[1],"why":"Capital R. For chmod, -r would mean something else","fx":0},{"t":5,"ch":17,"q":"Which numeric mode gives rwxr-x---?","o":["570","755","750","705"],"a":[2],"why":"7 = rwx, 5 = r-x, O = ---","fx":0},{"t":5,"ch":17,"q":"What does chmod g-w file do?","o":["Removes write permission from the group","Changes the group","Adds write for the group","Removes write from everyone"],"a":[0],"why":"+ adds, - removes, = sets","fx":0},{"t":5,"ch":17,"q":"What does chmod a=r file do?","o":["Sets owner permissions only","Adds read for everyone","Sets everyone's permissions to read only","Removes read from everyone"],"a":[2],"why":"a means all: user, group and others","fx":0},{"t":5,"ch":17,"q":"Which permission is needed to run a script directly with./script.sh?","o":["SUID","Read only","Execute","Write"],"a":[2],"why":"Read is also needed for interpreted scripts","fx":0},{"t":5,"ch":17,"q":"A file is rw-r--r-- owned by alice. Who can modify it?","o":["Nobody","Alice's group","Everyone","Only alice"],"a":[3],"why":"Group and others only have read access","fx":0},{"t":5,"ch":17,"q":"What permissions does a new file get with umask 077?","o":["600","644","077","700"],"a":[0],"why":"666 minus 077 gives 600","fx":0},{"t":5,"ch":17,"q":"Which command displays the current default permission mask?","o":["chmod -m","mask","umask","defaults"],"a":[2],"why":"Run it with no arguments, for example it prints 0022","fx":0},{"t":5,"ch":18,"q":"Which special permission lets only file owners delete their files in a shared directory?","o":["SUID","SGID","Sticky bit","umask"],"a":[2],"why":"","fx":0},{"t":5,"ch":18,"q":"Which special permission shows as s in the group execute position?","o":["SGID","Sticky bit","SUID","umask"],"a":[0],"why":"SUID shows in the owner position","fx":0},{"t":5,"ch":18,"q":"What does the number after the permissions in ls -I show?","o":["The block count","The owner's UID","The number of hard links","The file size"],"a":[2],"why":"Directories usually start at 2","fx":0},{"t":3,"ch":0,"q":"What does $(( 1+ 1 )) (or $(( $i + 1 ))) do?","o":["Evaluates arithmetic: the value of i plus 1","Runs the command stored in i","Returns the first script argument","Stops a loop when i is 0"],"a":[0],"why":"","fx":0}],"tf":[{"t":4,"q":"Linux can run on servers, desktops, phones and embedded devices.","a":true,"ch":0,"why":""},{"t":1,"q":"Social network \"like\" buttons embedded in other websites can track your activity across the Internet.","a":true,"ch":0,"why":""},{"t":2,"q":"Single quotes (' ') stop the shell from interpreting metacharacters such as $ inside them.","a":true,"ch":0,"why":""},{"t":2,"q":"Double quotes (\" \") stop the shell from interpreting all metacharacters.","a":false,"ch":0,"why":""},{"t":2,"q":"Text in back quotes (`like this`) is run as a command and its output is substituted into the original command line.","a":true,"ch":0,"why":""},{"t":2,"q":"When you run `man name` without a section number, it searches the sections in order and shows the first match.","a":true,"ch":0,"why":""},{"t":2,"q":"`apropos` and `man -k` perform the same keyword search.","a":true,"ch":0,"why":""},{"t":2,"q":"`man name` checks the manual sections in order and shows the first matching page.","a":true,"ch":0,"why":""},{"t":2,"q":"On most distributions `ls` shows colors by default because of a shell alias.","a":true,"ch":0,"why":""},{"t":2,"q":"`rm file1 file2 file3` deletes all three files in one command.","a":true,"ch":0,"why":""},{"t":2,"q":"The shell expands glob patterns into a list of matching filenames before the command runs.","a":true,"ch":0,"why":""},{"t":2,"q":"`*` matches zero or more of any characters in a filename.","a":true,"ch":0,"why":""},{"t":2,"q":"Square brackets can represent a range, such as `[a-f]`.","a":true,"ch":0,"why":""},{"t":3,"q":"gzip, bzip2 and xz are all lossless compression tools.","a":true,"ch":0,"why":""},{"t":4,"q":"only servers are given hostnames.","a":false,"ch":0,"why":""},{"t":4,"q":"in a Red Hat-style interface file (`ifcfg-*`), a DHCP client has `BOOTPROTO=none`.","a":false,"ch":0,"why":""},{"t":5,"q":"a user and a group cannot share the same name.","a":false,"ch":0,"why":""},{"t":5,"q":"`sudo` lets a permitted user run a command as another user (root by default).","a":true,"ch":0,"why":""},{"t":5,"q":"when you run a command with `sudo`, you are prompted for your own password, not root's.","a":true,"ch":0,"why":""},{"t":5,"q":"`groupmod -g` can change a group's GID.","a":true,"ch":0,"why":""},{"t":5,"q":"`groupdel` will remove a group even if it is still some user's primary group.","a":false,"ch":0,"why":""},{"t":5,"q":"with symbolic mode you can change user, group and other permissions in a single command (for example `chmod u+x,g-w,o=r file`).","a":true,"ch":0,"why":""},{"t":5,"q":"`chown user:group file` can change both the owner and the group in one command.","a":true,"ch":0,"why":""},{"t":5,"q":"A file is owned by `pat` and its mode is `---r--r--` (no permissions for the owner). True or False: `pat` can read it simply because they own it.","a":false,"ch":0,"why":""},{"t":5,"q":"the owner of a file can change its permissions with `chmod` even when the owner has no read or write permission on it.","a":true,"ch":0,"why":""},{"t":5,"q":"only root can change a file's group with `chown :group file`.","a":false,"ch":0,"why":""},{"t":5,"q":"`/tmp` is a world-writable location where any user can create temporary files.","a":true,"ch":0,"why":""},{"t":5,"q":"deleting the target of a symbolic link leaves a broken (dangling) link.","a":true,"ch":0,"why":""},{"t":5,"q":"a symbolic link and its target must be on the same file system.","a":false,"ch":0,"why":""},{"t":4,"q":"`fdisk` is the classic tool for MBR-partitioned disks.","a":true,"ch":0,"why":""},{"t":5,"q":"every user belongs to at least one group (their primary group).","a":true,"ch":0,"why":""},{"t":4,"q":"new regular files are normally created without the execute bit set.","a":true,"ch":0,"why":""},{"t":2,"q":"`cp` needs both a source and a destination.","a":true,"ch":0,"why":""},{"t":3,"q":"by default `zip` deletes the original files after compressing.","a":false,"ch":0,"why":""},{"t":2,"q":"`ps` with no options shows only processes from the current terminal/shell session.","a":true,"ch":0,"why":""},{"t":4,"q":"an SSH host's RSA key fingerprint is what lets `dig` connect to remote systems.","a":false,"ch":0,"why":""},{"t":5,"q":"sudo lets permitted users run commands as another user, usually root.","a":true,"ch":0,"why":""},{"t":4,"q":"a minimum password age of 0 means the user can never change the password.","a":false,"ch":0,"why":""},{"t":5,"q":"`groupmod` is the normal command for adding a user to a group.","a":false,"ch":0,"why":""},{"t":5,"q":"only root can change a file's owner with `chown`.","a":true,"ch":0,"why":""}]};</script>
+<script>
+/* Simulated Linux shell with an in-memory filesystem.
+ * No DOM here. createSession(spec) returns an object the UI drives.
+ * Missions read the resulting state through session.api, so any valid
+ * way of solving a task counts, not one exact command. */
+(function (root) {
+  'use strict';
+  var HOME = '/home/tux', USER = 'tux', HOST = 'linux-lab';
+  var USERS = ['root', 'tux', 'www', 'alice', 'bob'];
+  var T_OLD = 'Mar 14 09:30', T_NEW = 'Mar 15 10:00';
+
+  var HELP = {
+    ls: 'ls [OPTION]... [FILE]...\nList directory contents.\n  -a  show hidden files (names starting with .)\n  -l  long listing: permissions, owner, group, size, date\n  -R  list subdirectories recursively\n  -S  sort by size    -r  reverse order',
+    cd: 'cd [DIR]\nChange directory. "cd" or "cd ~" goes home, "cd .." goes up one level, "cd -" returns to the previous directory.',
+    pwd: 'pwd\nPrint the absolute path of the current directory.',
+    cat: 'cat [FILE]...\nPrint files to the screen. -n numbers the lines.',
+    echo: 'echo [-n] [STRING]...\nPrint text. Use > to write it to a file, >> to append.',
+    touch: 'touch FILE...\nCreate an empty file, or update the timestamp of an existing one.',
+    mkdir: 'mkdir [-p] DIR...\nCreate directories. -p creates parent directories as needed and ignores ones that exist.',
+    rmdir: 'rmdir DIR...\nRemove empty directories.',
+    cp: 'cp [-r] SOURCE... DEST\nCopy files. -r copies directories and everything inside them.',
+    mv: 'mv SOURCE... DEST\nMove or rename files and directories.',
+    rm: 'rm [-r] [-f] FILE...\nDelete files. -r deletes directories and their contents, -f never prompts. There is no trash can.',
+    head: 'head [-n N] [FILE]...\nPrint the first N lines (default 10).',
+    tail: 'tail [-n N] [FILE]...\nPrint the last N lines (default 10).',
+    wc: 'wc [-l] [-w] [-c] [FILE]...\nCount lines, words and bytes.',
+    grep: 'grep [-i] [-v] [-c] [-n] [-r] PATTERN [FILE]...\nPrint lines that match a pattern.\n  -i  ignore case   -v  invert match\n  -c  count matches -n  show line numbers   -r  search directories',
+    find: 'find [PATH] [-name PATTERN] [-type f|d]\nSearch a directory tree. Quote patterns: find /etc -name "*.conf"',
+    sort: 'sort [-r] [-n] [-u] [FILE]...\nSort lines. -r reverse, -n numeric, -u drop duplicates.',
+    uniq: 'uniq [-c] [FILE]\nCollapse ADJACENT duplicate lines. Sort first. -c prefixes counts.',
+    cut: 'cut -d DELIM -f FIELDS [FILE]...\nExtract fields, for example: cut -d: -f1 /etc/passwd',
+    chmod: 'chmod MODE FILE...\nChange permissions. MODE is octal (644, 755) or symbolic (u+x, g-w, o=r, a+r).',
+    chown: 'chown OWNER[:GROUP] FILE...\nChange file owner. Needs root, so run it with sudo.',
+    chgrp: 'chgrp GROUP FILE...\nChange the group of a file.',
+    tar: 'tar [OPTIONS] -f ARCHIVE [FILE]...\n  -c create   -x extract   -t list\n  -z gzip     -v verbose   -f archive file name\nExample: tar -czf backup.tar.gz project',
+    gzip: 'gzip FILE\nCompress a file to FILE.gz and remove the original. gzip -d (or gunzip) reverses it.',
+    gunzip: 'gunzip FILE.gz\nDecompress a gzip file.',
+    sudo: 'sudo COMMAND\nRun one command with root privileges, using your own password.',
+    whoami: 'whoami\nPrint the current user name.',
+    id: 'id\nPrint your user ID, group ID and group memberships.',
+    man: 'man COMMAND\nShow the manual page for a command. (Here you get a short summary.)',
+    history: 'history\nShow the commands you have typed in this session.',
+    clear: 'clear\nClear the terminal.',
+    bash: 'bash SCRIPT\nRun a script file. ./script.sh needs the execute permission instead.'
+  };
+  var COMMANDS = Object.keys(HELP).concat(['help', 'type', 'which', 'hostname', 'uname', 'date']);
+
+  /* ---------- filesystem ---------- */
+  function mkNode(t, o) {
+    var base = t === 'd' ? { t: 'd', kids: {}, mode: 0o755 } : { t: 'f', data: '', mode: 0o644 };
+    return Object.assign(base, { own: 'root', grp: 'root', mt: T_OLD }, o || {});
+  }
+
+  function baseSpec() {
+    return [
+      ['/home/tux/Documents', null], ['/home/tux/Downloads', null], ['/home/tux/Desktop', null],
+      ['/home/tux/.bashrc', '# ~/.bashrc\nalias ll=\'ls -l\'\n'],
+      ['/home/tux/.profile', '# ~/.profile\n'],
+      ['/etc/passwd', 'root:x:0:0:root:/root:/bin/bash\ndaemon:x:1:1:daemon:/usr/sbin:/usr/sbin/nologin\nwww:x:33:33:www:/var/www:/usr/sbin/nologin\ntux:x:1000:1000:Tux:/home/tux:/bin/bash\n'],
+      ['/etc/group', 'root:x:0:\nsudo:x:27:tux\nwww:x:33:\ntux:x:1000:\n'],
+      ['/etc/shadow', 'root:$6$x:19000:0:99999:7:::\ntux:$6$y:19000:0:99999:7:::\n', { mode: 0o640, grp: 'shadow' }],
+      ['/etc/hostname', HOST + '\n'],
+      ['/etc/hosts', '127.0.0.1 localhost\n127.0.1.1 ' + HOST + '\n'],
+      ['/etc/resolv.conf', 'nameserver 1.1.1.1\n'],
+      ['/etc/os-release', 'NAME="Ubuntu"\nVERSION="24.04 LTS"\n'],
+      ['/var/log/syslog', 'Mar 15 09:58:01 linux-lab systemd[1]: Started Session 4 of user tux.\nMar 15 09:59:12 linux-lab kernel: eth0: link up\n', { mode: 0o640 }],
+      ['/var/log/auth.log', 'Mar 15 09:57:40 linux-lab sshd[812]: Accepted publickey for tux\n', { mode: 0o640 }],
+      ['/tmp', null, { mode: 0o1777 }], ['/var/tmp', null, { mode: 0o1777 }],
+      ['/usr/bin', null], ['/usr/sbin', null], ['/bin', null], ['/sbin', null], ['/lib', null], ['/opt', null],
+      ['/mnt', null], ['/media', null], ['/dev', null], ['/proc', null], ['/sys', null], ['/boot', null], ['/srv', null],
+      ['/root', null, { mode: 0o700 }]
+    ];
+  }
+
+  function createSession(spec, opt) {
+    opt = opt || {};
+    var rootNode = mkNode('d');
+    var cwd = opt.cwd || HOME, prevDir = cwd, hist = [], lastCode = 0;
+
+    function split(p) { return p.split('/').filter(Boolean); }
+    function pstr(parts) { return '/' + parts.join('/'); }
+    function resolve(p) {
+      if (p === '~' || p.indexOf('~/') === 0) p = HOME + p.slice(1);
+      var parts = (p.charAt(0) === '/' ? p : cwd + '/' + p).split('/'), o = [];
+      parts.forEach(function (s) { if (!s || s === '.') return; if (s === '..') o.pop(); else o.push(s); });
+      return o;
+    }
+    function node(parts) {
+      var n = rootNode;
+      for (var i = 0; i < parts.length; i++) {
+        if (n.t !== 'd' || !Object.prototype.hasOwnProperty.call(n.kids, parts[i])) return null;
+        n = n.kids[parts[i]];
+      }
+      return n;
+    }
+    function ownedByUser(parts) { return pstr(parts).indexOf(HOME) === 0; }
+
+    function addEntry(path, content, o) {
+      var parts = split(path), n = rootNode, i, s;
+      o = o || {};
+      for (i = 0; i < parts.length - 1; i++) {
+        s = parts[i];
+        if (!n.kids[s]) n.kids[s] = mkNode('d', ownedByUser(parts.slice(0, i + 1)) ? { own: USER, grp: USER } : {});
+        n = n.kids[s];
+      }
+      var name = parts[parts.length - 1];
+      var own = o.own || (ownedByUser(parts) ? USER : 'root');
+      var grp = o.grp || (own === USER ? USER : (own === 'root' ? 'root' : own));
+      var extra = { own: own, grp: grp };
+      if (o.mode != null) extra.mode = o.mode;
+      if (content === null) {
+        if (n.kids[name]) Object.assign(n.kids[name], extra); else n.kids[name] = mkNode('d', extra);
+      } else if (typeof content === 'string') {
+        extra.data = content; n.kids[name] = mkNode('f', extra);
+      } else if (content && content.tar) {
+        extra.arch = content.tar.map(function (e) { return { p: e[0], d: e[1] === null, data: e[1] === null ? '' : e[1], mode: e[1] === null ? 0o755 : 0o644 }; });
+        extra.gz = !!content.gz; extra.data = 'binary'; extra.size = 2048;
+        n.kids[name] = mkNode('f', extra);
+      }
+    }
+    baseSpec().concat(spec || []).forEach(function (e) { addEntry(e[0], e[1], e[2]); });
+
+    /* ---------- permissions ---------- */
+    function allowed(n, bit, sudo) {
+      if (sudo) return bit !== 1 || n.t === 'd' || (n.mode & 0o111) !== 0;
+      var b = n.own === USER ? (n.mode >> 6) & 7 : (n.grp === USER ? (n.mode >> 3) & 7 : n.mode & 7);
+      return !!(b & bit);
+    }
+    function modeStr(n) {
+      var s = n.t === 'd' ? 'd' : '-', sh, b, m = n.mode;
+      for (sh = 6; sh >= 0; sh -= 3) {
+        b = (m >> sh) & 7;
+        s += (b & 4 ? 'r' : '-') + (b & 2 ? 'w' : '-') + (b & 1 ? 'x' : '-');
+      }
+      var c = s.split('');
+      if (m & 0o4000) c[3] = c[3] === 'x' ? 's' : 'S';
+      if (m & 0o2000) c[6] = c[6] === 'x' ? 's' : 'S';
+      if (m & 0o1000) c[9] = c[9] === 'x' ? 't' : 'T';
+      return c.join('');
+    }
+    function sizeOf(n) { return n.t === 'd' ? 4096 : (n.size != null ? n.size : n.data.length); }
+    function base(p) { var s = split(p); return s.length ? s[s.length - 1] : '/'; }
+    function clone(n) { return JSON.parse(JSON.stringify(n)); }
+
+    /* ---------- option parsing ---------- */
+    function opts(args, withVal) {
+      var f = {}, rest = [], done = false, i, a, body, j, c, v;
+      withVal = withVal || '';
+      for (i = 0; i < args.length; i++) {
+        a = args[i];
+        if (done || a === '-' || a.charAt(0) !== '-') { rest.push(a); continue; }
+        if (a === '--') { done = true; continue; }
+        if (a.slice(0, 2) === '--') { f[a.slice(2)] = true; continue; }
+        body = a.slice(1);
+        if (/^\d+$/.test(body)) { f.num = +body; continue; }
+        for (j = 0; j < body.length; j++) {
+          c = body.charAt(j);
+          if (withVal.indexOf(c) > -1) { v = body.slice(j + 1) || args[++i]; f[c] = v; break; }
+          f[c] = true;
+        }
+      }
+      return { f: f, rest: rest };
+    }
+    function lines(text) {
+      if (text === '') return [];
+      var l = text.split('\n'); if (l[l.length - 1] === '') l.pop(); return l;
+    }
+    function globRe(p) {
+      return new RegExp('^' + p.replace(/[.+^${}()|\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.') + '$');
+    }
+
+    /* ---------- file helpers ---------- */
+    function readFile(arg, io, cmd) {
+      var p = resolve(arg), n = node(p);
+      if (!n) { io.error(cmd + ': ' + arg + ': No such file or directory'); return null; }
+      if (n.t === 'd') { io.error(cmd + ': ' + arg + ': Is a directory'); return null; }
+      if (!allowed(n, 4, io.sudo)) { io.error(cmd + ': ' + arg + ': Permission denied'); return null; }
+      return n.data;
+    }
+    function inputs(files, io, cmd) {
+      if (!files.length) return [[null, io.stdin == null ? '' : io.stdin]];
+      var out = [];
+      files.forEach(function (f) { var d = readFile(f, io, cmd); if (d !== null) out.push([f, d]); else io.code = 1; });
+      return out;
+    }
+    function writeFile(arg, data, append, io) {
+      var p = resolve(arg), n = node(p);
+      if (n && n.t === 'd') { io.error('bash: ' + arg + ': Is a directory'); return false; }
+      if (n) {
+        if (!allowed(n, 2, io.sudo)) { io.error('bash: ' + arg + ': Permission denied'); return false; }
+        n.data = append ? n.data + data : data; n.mt = T_NEW; return true;
+      }
+      var par = node(p.slice(0, -1));
+      if (!par || par.t !== 'd') { io.error('bash: ' + arg + ': No such file or directory'); return false; }
+      if (!allowed(par, 2, io.sudo)) { io.error('bash: ' + arg + ': Permission denied'); return false; }
+      par.kids[p[p.length - 1]] = mkNode('f', { data: data, own: io.sudo ? 'root' : USER, grp: io.sudo ? 'root' : USER, mt: T_NEW });
+      return true;
+    }
+    function parentFor(p, io, cmd, arg, what) {
+      var par = node(p.slice(0, -1));
+      if (!par || par.t !== 'd') { io.error(cmd + ': cannot ' + what + ' \'' + arg + '\': No such file or directory'); return null; }
+      if (!allowed(par, 2, io.sudo)) { io.error(cmd + ': cannot ' + what + ' \'' + arg + '\': Permission denied'); return null; }
+      return par;
+    }
+    function walk(n, path, fn, depth) {
+      fn(n, path, depth || 0);
+      if (n.t === 'd') Object.keys(n.kids).sort().forEach(function (k) { walk(n.kids[k], path.concat([k]), fn, (depth || 0) + 1); });
+    }
+
+    /* ---------- commands ---------- */
+    var CMDS = {};
+
+    CMDS.pwd = function (a, io) { io.print(cwd); };
+
+    CMDS.cd = function (a, io) {
+      var t = a[0];
+      if (!t || t === '~') t = HOME;
+      else if (t === '-') { t = prevDir; io.print(t); }
+      var p = resolve(t), n = node(p);
+      if (!n) { io.error('bash: cd: ' + a[0] + ': No such file or directory'); return 1; }
+      if (n.t !== 'd') { io.error('bash: cd: ' + a[0] + ': Not a directory'); return 1; }
+      if (!allowed(n, 1, io.sudo)) { io.error('bash: cd: ' + a[0] + ': Permission denied'); return 1; }
+      prevDir = cwd; cwd = pstr(p);
+    };
+
+    function longRows(entries) {
+      var rows = entries.map(function (e) {
+        return [modeStr(e.n), e.n.t === 'd' ? '2' : '1', e.n.own, e.n.grp, String(sizeOf(e.n)), e.n.mt || T_OLD, e.name];
+      });
+      var w = [1, 2, 3, 4].map(function (c) { return Math.max.apply(null, rows.map(function (r) { return r[c].length; })); });
+      return rows.map(function (r) {
+        return r[0] + ' ' + r[1].padStart(w[0]) + ' ' + r[2].padEnd(w[1]) + ' ' + r[3].padEnd(w[2]) + ' ' + r[4].padStart(w[3]) + ' ' + r[5] + ' ' + r[6];
+      });
+    }
+    CMDS.ls = function (a, io) {
+      var o = opts(a), f = o.f, long = f.l, all = f.a || f.all, code = 0;
+      var targets = o.rest.length ? o.rest : ['.'];
+      var sorter = function (x, y) {
+        if (f.S) return sizeOf(y.n) - sizeOf(x.n) || x.name.localeCompare(y.name);
+        return x.name.replace(/^\./, '').toLowerCase().localeCompare(y.name.replace(/^\./, '').toLowerCase());
+      };
+      function listing(dirNode, dispPath, header, showHeader) {
+        if (!allowed(dirNode, 4, io.sudo)) { io.error("ls: cannot open directory '" + dispPath + "': Permission denied"); code = 2; return; }
+        var ents = Object.keys(dirNode.kids).filter(function (k) { return all || k.charAt(0) !== '.'; })
+          .map(function (k) { return { name: k, n: dirNode.kids[k] }; });
+        if (all) { ents.push({ name: '.', n: dirNode }); ents.push({ name: '..', n: dirNode }); }
+        ents.sort(sorter); if (f.r) ents.reverse();
+        if (showHeader) io.print(header + ':');
+        if (long) {
+          var tot = ents.reduce(function (s, e) { return s + (e.n.t === 'd' ? 4 : Math.max(4, Math.ceil(sizeOf(e.n) / 1024))); }, 0);
+          io.print('total ' + tot); longRows(ents).forEach(function (l) { io.print(l); });
+        } else if (ents.length) io.print(ents.map(function (e) { return e.name; }).join('  '));
+        if (f.R) ents.forEach(function (e) {
+          if (e.n.t === 'd' && e.name !== '.' && e.name !== '..') { io.print(''); listing(e.n, dispPath + '/' + e.name, dispPath + '/' + e.name, true); }
+        });
+      }
+      var files = [], dirs = [];
+      targets.forEach(function (t) {
+        var n = node(resolve(t));
+        if (!n) { io.error("ls: cannot access '" + t + "': No such file or directory"); code = 2; return; }
+        (n.t === 'd' && !f.d ? dirs : files).push({ name: t, n: n });
+      });
+      if (files.length) { if (long) longRows(files).forEach(function (l) { io.print(l); }); else io.print(files.map(function (e) { return e.name; }).join('  ')); }
+      dirs.forEach(function (d, i) {
+        if (files.length || i > 0) io.print('');
+        listing(d.n, d.name, d.name, targets.length > 1 || f.R);
+      });
+      return code;
+    };
+
+    CMDS.cat = function (a, io) {
+      var o = opts(a), n = 0;
+      inputs(o.rest, io, 'cat').forEach(function (x) {
+        lines(x[1]).forEach(function (l) { io.print(o.f.n ? String(++n).padStart(6) + '  ' + l : l); });
+      });
+      return io.code || 0;
+    };
+
+    CMDS.echo = function (a, io) {
+      var nl = true, i = 0, esc = false;
+      while (i < a.length && (a[i] === '-n' || a[i] === '-e' || a[i] === '-ne' || a[i] === '-en')) { if (a[i].indexOf('n') > -1) nl = false; if (a[i].indexOf('e') > -1) esc = true; i++; }
+      var s = a.slice(i).join(' ');
+      if (esc) s = s.replace(/\\n/g, '\n').replace(/\\t/g, '\t');
+      io.write(s + (nl ? '\n' : ''));
+    };
+
+    CMDS.touch = function (a, io) {
+      var code = 0;
+      a.filter(function (x) { return x.charAt(0) !== '-'; }).forEach(function (t) {
+        var p = resolve(t), n = node(p);
+        if (n) { n.mt = T_NEW; return; }
+        var par = parentFor(p, io, 'touch', t, 'touch'); if (!par) { code = 1; return; }
+        par.kids[p[p.length - 1]] = mkNode('f', { own: io.sudo ? 'root' : USER, grp: io.sudo ? 'root' : USER, mt: T_NEW });
+      });
+      return code;
+    };
+
+    CMDS.mkdir = function (a, io) {
+      var o = opts(a), code = 0;
+      if (!o.rest.length) { io.error('mkdir: missing operand'); return 1; }
+      o.rest.forEach(function (t) {
+        var p = resolve(t), n = node(p);
+        if (n) { if (!o.f.p) { io.error("mkdir: cannot create directory '" + t + "': File exists"); code = 1; } return; }
+        var own = io.sudo ? 'root' : USER;
+        if (o.f.p) {
+          var cur = rootNode, i;
+          for (i = 0; i < p.length; i++) {
+            if (!cur.kids[p[i]]) {
+              if (!allowed(cur, 2, io.sudo)) { io.error("mkdir: cannot create directory '" + t + "': Permission denied"); code = 1; return; }
+              cur.kids[p[i]] = mkNode('d', { own: own, grp: own, mt: T_NEW });
+            }
+            cur = cur.kids[p[i]];
+            if (cur.t !== 'd') { io.error("mkdir: cannot create directory '" + t + "': Not a directory"); code = 1; return; }
+          }
+        } else {
+          var par = parentFor(p, io, 'mkdir', t, 'create directory'); if (!par) { code = 1; return; }
+          par.kids[p[p.length - 1]] = mkNode('d', { own: own, grp: own, mt: T_NEW });
+        }
+      });
+      return code;
+    };
+
+    CMDS.rmdir = function (a, io) {
+      var code = 0;
+      a.forEach(function (t) {
+        var p = resolve(t), n = node(p);
+        if (!n) { io.error("rmdir: failed to remove '" + t + "': No such file or directory"); code = 1; return; }
+        if (n.t !== 'd') { io.error("rmdir: failed to remove '" + t + "': Not a directory"); code = 1; return; }
+        if (Object.keys(n.kids).length) { io.error("rmdir: failed to remove '" + t + "': Directory not empty"); code = 1; return; }
+        var par = parentFor(p, io, 'rmdir', t, 'remove'); if (!par) { code = 1; return; }
+        delete par.kids[p[p.length - 1]];
+      });
+      return code;
+    };
+
+    function copyInto(src, dst, io, cmd, recursive, move) {
+      var sp = resolve(src), sn = node(sp);
+      if (!sn) { io.error(cmd + ": cannot stat '" + src + "': No such file or directory"); return 1; }
+      if (sn.t === 'd' && !recursive && !move) { io.error(cmd + ": -r not specified; omitting directory '" + src + "'"); return 1; }
+      var dp = resolve(dst), dn = node(dp), target;
+      if (dn && dn.t === 'd') target = dp.concat([sp[sp.length - 1] || 'root']);
+      else target = dp;
+      if (sn.t === 'd' && pstr(target).indexOf(pstr(sp) + '/') === 0) { io.error(cmd + ": cannot move '" + src + "' to a subdirectory of itself, '" + dst + "'"); return 1; }
+      if (pstr(target) === pstr(sp)) { io.error(cmd + ": '" + src + "' and '" + dst + "' are the same file"); return 1; }
+      var par = node(target.slice(0, -1));
+      if (!par || par.t !== 'd') { io.error(cmd + ": cannot " + (move ? 'move' : 'create regular file') + " '" + dst + "': No such file or directory"); return 1; }
+      if (!allowed(par, 2, io.sudo)) { io.error(cmd + ": cannot " + (move ? 'move' : 'create') + " '" + dst + "': Permission denied"); return 1; }
+      if (!move && !allowed(sn, 4, io.sudo)) { io.error(cmd + ": cannot open '" + src + "' for reading: Permission denied"); return 1; }
+      var existing = par.kids[target[target.length - 1]];
+      if (existing && existing.t === 'd' && sn.t !== 'd') { io.error(cmd + ": cannot overwrite directory '" + dst + "' with non-directory"); return 1; }
+      var copy = move ? sn : clone(sn);
+      if (!move) { copy.own = io.sudo ? 'root' : USER; copy.grp = copy.own; copy.mt = T_NEW; }
+      if (move) { var sPar = node(sp.slice(0, -1)); delete sPar.kids[sp[sp.length - 1]]; }
+      par.kids[target[target.length - 1]] = copy;
+      return 0;
+    }
+    CMDS.cp = function (a, io) {
+      var o = opts(a), r = o.f.r || o.f.R || o.f.a;
+      if (o.rest.length < 2) { io.error('cp: missing destination file operand after \'' + (o.rest[0] || '') + '\''); return 1; }
+      var dst = o.rest[o.rest.length - 1], srcs = o.rest.slice(0, -1), code = 0;
+      if (srcs.length > 1) { var dn = node(resolve(dst)); if (!dn || dn.t !== 'd') { io.error("cp: target '" + dst + "' is not a directory"); return 1; } }
+      srcs.forEach(function (s) { code = copyInto(s, dst, io, 'cp', r, false) || code; });
+      return code;
+    };
+    CMDS.mv = function (a, io) {
+      var o = opts(a);
+      if (o.rest.length < 2) { io.error('mv: missing destination file operand after \'' + (o.rest[0] || '') + '\''); return 1; }
+      var dst = o.rest[o.rest.length - 1], srcs = o.rest.slice(0, -1), code = 0;
+      if (srcs.length > 1) { var dn = node(resolve(dst)); if (!dn || dn.t !== 'd') { io.error("mv: target '" + dst + "' is not a directory"); return 1; } }
+      srcs.forEach(function (s) { code = copyInto(s, dst, io, 'mv', true, true) || code; });
+      return code;
+    };
+
+    CMDS.rm = function (a, io) {
+      var o = opts(a), r = o.f.r || o.f.R, code = 0;
+      if (!o.rest.length) { io.error('rm: missing operand'); return 1; }
+      o.rest.forEach(function (t) {
+        var p = resolve(t), n = node(p);
+        if (!p.length) { io.error("rm: it is dangerous to operate recursively on '/'"); code = 1; return; }
+        if (!n) { if (!o.f.f) { io.error("rm: cannot remove '" + t + "': No such file or directory"); code = 1; } return; }
+        if (n.t === 'd' && !r) { io.error("rm: cannot remove '" + t + "': Is a directory"); code = 1; return; }
+        var par = node(p.slice(0, -1));
+        if (!allowed(par, 2, io.sudo)) { io.error("rm: cannot remove '" + t + "': Permission denied"); code = 1; return; }
+        delete par.kids[p[p.length - 1]];
+      });
+      return code;
+    };
+
+    function headTail(which) {
+      return function (a, io) {
+        var o = opts(a, 'n'), n = o.f.n != null ? parseInt(o.f.n, 10) : (o.f.num != null ? o.f.num : 10);
+        if (isNaN(n)) { io.error(which + ': invalid number of lines'); return 1; }
+        var ins = inputs(o.rest, io, which);
+        ins.forEach(function (x, i) {
+          if (ins.length > 1) io.print((i ? '\n' : '') + '==> ' + x[0] + ' <==');
+          var l = lines(x[1]);
+          (which === 'head' ? l.slice(0, n) : l.slice(Math.max(0, l.length - n))).forEach(function (s) { io.print(s); });
+        });
+        return io.code || 0;
+      };
+    }
+    CMDS.head = headTail('head');
+    CMDS.tail = headTail('tail');
+
+    CMDS.wc = function (a, io) {
+      var o = opts(a), f = o.f, any = f.l || f.w || f.c, tot = [0, 0, 0];
+      var rows = inputs(o.rest, io, 'wc').map(function (x) {
+        var l = (x[1].match(/\n/g) || []).length, w = (x[1].trim() ? x[1].trim().split(/\s+/).length : 0), c = x[1].length;
+        tot[0] += l; tot[1] += w; tot[2] += c;
+        return [[l, w, c], x[0]];
+      });
+      function fmt(v, name) {
+        var parts = [];
+        if (!any || f.l) parts.push(v[0]); if (!any || f.w) parts.push(v[1]); if (!any || f.c) parts.push(v[2]);
+        return parts.join(' ') + (name ? ' ' + name : '');
+      }
+      rows.forEach(function (r) { io.print(fmt(r[0], r[1])); });
+      if (rows.length > 1) io.print(fmt(tot, 'total'));
+      return io.code || 0;
+    };
+
+    CMDS.grep = function (a, io) {
+      var o = opts(a, 'e'), f = o.f, pat = f.e != null ? f.e : o.rest.shift();
+      if (pat == null) { io.error('Usage: grep [OPTION]... PATTERNS [FILE]...'); return 2; }
+      var re;
+      try { re = new RegExp(pat.replace(/\\\|/g, '|'), f.i ? 'i' : ''); } catch (e) { re = new RegExp(pat.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), f.i ? 'i' : ''); }
+      var files = o.rest, srcs = [];
+      if (f.r || f.R) {
+        (files.length ? files : ['.']).forEach(function (t) {
+          var p = resolve(t), n = node(p);
+          if (!n) { io.error('grep: ' + t + ': No such file or directory'); return; }
+          walk(n, p, function (nn, pp) {
+            if (nn.t === 'f' && allowed(nn, 4, io.sudo)) {
+              var shown = t === '.' ? pp.slice(p.length).join('/') : t.replace(/\/$/, '') + (pp.length > p.length ? '/' + pp.slice(p.length).join('/') : '');
+              srcs.push([shown, nn.data]);
+            }
+          });
+        });
+      } else srcs = inputs(files, io, 'grep');
+      var multi = srcs.length > 1 || f.r || f.R || f.H, any = false;
+      srcs.forEach(function (x) {
+        var cnt = 0;
+        lines(x[1]).forEach(function (l, i) {
+          var hit = re.test(l); if (f.v) hit = !hit;
+          if (!hit) return;
+          cnt++; any = true;
+          if (f.c || f.l) return;
+          io.print((multi && x[0] ? x[0] + ':' : '') + (f.n ? (i + 1) + ':' : '') + l);
+        });
+        if (f.c) io.print((multi && x[0] ? x[0] + ':' : '') + cnt);
+        else if (f.l && cnt) io.print(x[0]);
+      });
+      return any ? 0 : 1;
+    };
+
+    CMDS.find = function (a, io) {
+      var start = '.', i = 0;
+      if (a.length && a[0].charAt(0) !== '-') { start = a[0]; i = 1; }
+      var nameRe = null, iname = false, type = null, maxd = Infinity;
+      for (; i < a.length; i++) {
+        if (a[i] === '-name' || a[i] === '-iname') { nameRe = globRe(a[++i] || ''); if (a[i - 1] === '-iname') nameRe = new RegExp(nameRe.source, 'i'); }
+        else if (a[i] === '-type') type = a[++i];
+        else if (a[i] === '-maxdepth') maxd = parseInt(a[++i], 10);
+        else { io.error("find: unknown predicate '" + a[i] + "'"); return 1; }
+      }
+      var p = resolve(start), n = node(p);
+      if (!n) { io.error("find: '" + start + "': No such file or directory"); return 1; }
+      var startStr = start.replace(/\/+$/, '') || '/';
+      walk(n, p, function (nn, pp, depth) {
+        if (depth > maxd) return;
+        var nm = pp.length ? pp[pp.length - 1] : '/';
+        if (nameRe && !nameRe.test(nm)) return;
+        if (type === 'f' && nn.t !== 'f') return;
+        if (type === 'd' && nn.t !== 'd') return;
+        io.print(depth === 0 ? startStr : startStr + (startStr === '/' ? '' : '/') + pp.slice(p.length).join('/'));
+      });
+    };
+
+    CMDS.sort = function (a, io) {
+      var o = opts(a), all = [];
+      inputs(o.rest, io, 'sort').forEach(function (x) { all = all.concat(lines(x[1])); });
+      all.sort(o.f.n ? function (x, y) { return parseFloat(x) - parseFloat(y); } : function (x, y) { return x.localeCompare(y); });
+      if (o.f.u) all = all.filter(function (v, i) { return i === 0 || v !== all[i - 1]; });
+      if (o.f.r) all.reverse();
+      all.forEach(function (l) { io.print(l); });
+    };
+    CMDS.uniq = function (a, io) {
+      var o = opts(a), out = [];
+      inputs(o.rest.slice(0, 1), io, 'uniq').forEach(function (x) {
+        lines(x[1]).forEach(function (l) { if (out.length && out[out.length - 1][0] === l) out[out.length - 1][1]++; else out.push([l, 1]); });
+      });
+      out.forEach(function (e) { io.print(o.f.c ? String(e[1]).padStart(7) + ' ' + e[0] : e[0]); });
+    };
+    CMDS.cut = function (a, io) {
+      var o = opts(a, 'dfc'), d = o.f.d != null ? o.f.d : '\t', fl = o.f.f;
+      if (fl == null) { io.error('cut: you must specify a list of bytes, characters, or fields'); return 1; }
+      var idx = [];
+      String(fl).split(',').forEach(function (r) {
+        var m = r.split('-'), s = +m[0], e = m.length > 1 ? (m[1] === '' ? 99 : +m[1]) : s;
+        for (var k = s; k <= e; k++) idx.push(k);
+      });
+      inputs(o.rest, io, 'cut').forEach(function (x) {
+        lines(x[1]).forEach(function (l) {
+          var parts = l.split(d);
+          io.print(parts.length === 1 && l.indexOf(d) < 0 ? l : idx.map(function (k) { return parts[k - 1]; }).filter(function (v) { return v !== undefined; }).join(d));
+        });
+      });
+    };
+
+    function applyMode(spec, n) {
+      var m = n.mode & 0o7777;
+      if (/^[0-7]{1,4}$/.test(spec)) return parseInt(spec, 8);
+      var clauses = spec.split(',');
+      for (var c = 0; c < clauses.length; c++) {
+        var mm = clauses[c].match(/^([ugoa]*)((?:[+\-=][rwxXst]*)+)$/);
+        if (!mm) return null;
+        var who = mm[1] || 'a'; if (who.indexOf('a') > -1) who = 'ugo';
+        var ops = mm[2].match(/[+\-=][rwxXst]*/g);
+        for (var k = 0; k < ops.length; k++) {
+          var op = ops[k].charAt(0), p = ops[k].slice(1), bits = 0, sp = 0;
+          for (var w = 0; w < who.length; w++) {
+            var sh = who.charAt(w) === 'u' ? 6 : who.charAt(w) === 'g' ? 3 : 0, b = 0;
+            if (p.indexOf('r') > -1) b |= 4;
+            if (p.indexOf('w') > -1) b |= 2;
+            if (p.indexOf('x') > -1 || (p.indexOf('X') > -1 && (n.t === 'd' || (m & 0o111)))) b |= 1;
+            bits |= b << sh;
+            if (op === '=') m &= ~(7 << sh);
+          }
+          if (p.indexOf('s') > -1) { if (who.indexOf('u') > -1) sp |= 0o4000; if (who.indexOf('g') > -1) sp |= 0o2000; }
+          if (p.indexOf('t') > -1) sp |= 0o1000;
+          if (op === '-') m &= ~(bits | sp); else m |= bits | sp;
+        }
+      }
+      return m;
+    }
+    CMDS.chmod = function (a, io) {
+      var args = a.filter(function (x) { return !/^-[Rvc]+$/.test(x); }), mode = args.shift(), code = 0;
+      if (!mode || !args.length) { io.error('chmod: missing operand'); return 1; }
+      args.forEach(function (t) {
+        var n = node(resolve(t));
+        if (!n) { io.error("chmod: cannot access '" + t + "': No such file or directory"); code = 1; return; }
+        if (!io.sudo && n.own !== USER) { io.error("chmod: changing permissions of '" + t + "': Operation not permitted"); code = 1; return; }
+        var m = applyMode(mode, n);
+        if (m === null) { io.error("chmod: invalid mode: '" + mode + "'"); code = 1; return; }
+        n.mode = m;
+      });
+      return code;
+    };
+    function chownLike(name, isGrp) {
+      return function (a, io) {
+        var args = a.filter(function (x) { return !/^-[Rv]+$/.test(x); }), spec = args.shift(), code = 0;
+        if (!spec || !args.length) { io.error(name + ': missing operand'); return 1; }
+        var own = null, grp = null;
+        if (isGrp) grp = spec; else { var sp = spec.split(/[:.]/); own = sp[0] || null; grp = sp[1] || null; }
+        if (own && USERS.indexOf(own) < 0) { io.error(name + ": invalid user: '" + spec + "'"); return 1; }
+        if (grp && USERS.concat(['sudo', 'shadow']).indexOf(grp) < 0) { io.error(name + ": invalid group: '" + spec + "'"); return 1; }
+        args.forEach(function (t) {
+          var n = node(resolve(t));
+          if (!n) { io.error(name + ": cannot access '" + t + "': No such file or directory"); code = 1; return; }
+          if (!io.sudo && (own || n.own !== USER)) { io.error(name + ": changing ownership of '" + t + "': Operation not permitted"); code = 1; return; }
+          if (own) n.own = own; if (grp) n.grp = grp;
+        });
+        return code;
+      };
+    }
+    CMDS.chown = chownLike('chown', false);
+    CMDS.chgrp = chownLike('chgrp', true);
+
+    CMDS.whoami = function (a, io) { io.print(io.sudo ? 'root' : USER); };
+    CMDS.id = function (a, io) { io.print(io.sudo ? 'uid=0(root) gid=0(root) groups=0(root)' : 'uid=1000(tux) gid=1000(tux) groups=1000(tux),27(sudo)'); };
+    CMDS.hostname = function (a, io) { io.print(HOST); };
+    CMDS.uname = function (a, io) { io.print(a.indexOf('-r') > -1 ? '6.8.0-31-generic' : 'Linux'); };
+    CMDS.date = function (a, io) { io.print('Sun Mar 15 10:00:00 UTC 2026'); };
+    CMDS.history = function (a, io) { hist.forEach(function (h, i) { io.print(String(i + 1).padStart(5) + '  ' + h); }); };
+    CMDS.clear = function (a, io) { io.clear = true; };
+    CMDS.which = function (a, io) { var c = 0; a.forEach(function (x) { if (COMMANDS.indexOf(x) > -1) io.print('/usr/bin/' + x); else c = 1; }); return c; };
+    CMDS.type = function (a, io) { a.forEach(function (x) { io.print(x === 'cd' || x === 'echo' || x === 'pwd' || x === 'history' ? x + ' is a shell builtin' : COMMANDS.indexOf(x) > -1 ? x + ' is /usr/bin/' + x : 'bash: type: ' + x + ': not found'); }); };
+    CMDS.man = function (a, io) {
+      if (!a.length) { io.error('What manual page do you want?'); return 1; }
+      var t = HELP[a[0]];
+      if (!t) { io.error('No manual entry for ' + a[0]); return 16; }
+      io.print(a[0].toUpperCase() + '(1)                 User Commands\n');
+      io.print(t);
+    };
+    CMDS.help = function (a, io) {
+      io.print('Commands available in this lab:');
+      io.print(Object.keys(HELP).sort().join('  '));
+      io.print('\nTry: man <command>, or <command> --help. Press Tab to complete names, Up for history.');
+    };
+
+    /* gzip / tar */
+    CMDS.gzip = function (a, io) {
+      var o = opts(a), code = 0;
+      o.rest.forEach(function (t) {
+        var p = resolve(t), n = node(p);
+        if (!n) { io.error('gzip: ' + t + ': No such file or directory'); code = 1; return; }
+        if (n.t === 'd') { io.error('gzip: ' + t + ' is a directory -- ignored'); code = 1; return; }
+        var par = node(p.slice(0, -1));
+        if (o.f.d) {
+          if (!/\.gz$/.test(t)) { io.error('gzip: ' + t + ': unknown suffix -- ignored'); code = 1; return; }
+          var back = clone(n); back.data = n.orig != null ? n.orig : ''; delete back.orig;
+          par.kids[p[p.length - 1].replace(/\.gz$/, '')] = back; delete par.kids[p[p.length - 1]];
+        } else {
+          var z = clone(n); z.orig = n.data; z.data = 'gz' + n.data.length; z.size = Math.max(30, Math.floor(n.data.length * 0.6)); z.mt = T_NEW;
+          par.kids[p[p.length - 1] + '.gz'] = z; if (!o.f.k) delete par.kids[p[p.length - 1]];
+        }
+      });
+      return code;
+    };
+    CMDS.gunzip = function (a, io) { return CMDS.gzip(['-d'].concat(a), io); };
+
+    CMDS.tar = function (a, io) {
+      var args = a.slice(), flags = '', archive = null, outDir = null, members = [], i = 0, f = {};
+      if (args.length && args[0].charAt(0) !== '-') args[0] = '-' + args[0];
+      for (; i < args.length; i++) {
+        var x = args[i];
+        if (x === '-C') { outDir = args[++i]; continue; }
+        if (x.charAt(0) === '-' && x.length > 1 && x.slice(0, 2) !== '--') {
+          x.slice(1).split('').forEach(function (c) { f[c] = true; });
+          if (/f/.test(x.slice(1))) archive = args[++i];
+          continue;
+        }
+        members.push(x);
+      }
+      if (!archive) { io.error('tar: Refusing to read archive contents from terminal (missing -f option?)'); return 2; }
+      var ap = resolve(archive), an = node(ap);
+      if (f.c) {
+        var entries = [], code = 0;
+        members.forEach(function (m) {
+          var mp = resolve(m), mn = node(mp);
+          if (!mn) { io.error('tar: ' + m + ': Cannot stat: No such file or directory'); code = 2; return; }
+          var prefix = m.replace(/^\.\//, '').replace(/^\/+/, '').replace(/\/+$/, '');
+          walk(mn, mp, function (nn, pp) {
+            var rel = pp.slice(mp.length).join('/'), pth = rel ? prefix + '/' + rel : prefix;
+            entries.push({ p: pth, d: nn.t === 'd', data: nn.t === 'f' ? nn.data : '', mode: nn.mode });
+            if (f.v) io.print(pth + (nn.t === 'd' ? '/' : ''));
+          });
+        });
+        if (!entries.length && !code) { io.error('tar: Cowardly refusing to create an empty archive'); return 2; }
+        var par = node(ap.slice(0, -1));
+        if (!par) { io.error('tar: ' + archive + ': Cannot open: No such file or directory'); return 2; }
+        par.kids[ap[ap.length - 1]] = mkNode('f', { own: USER, grp: USER, mt: T_NEW, arch: entries, gz: !!f.z, data: 'binary', size: Math.max(120, entries.reduce(function (s, e) { return s + e.data.length; }, 0) / 2 + 200) });
+        return code;
+      }
+      if (!an || !an.arch) {
+        io.error(an ? 'tar: This does not look like a tar archive' : 'tar: ' + archive + ': Cannot open: No such file or directory'); return 2;
+      }
+      if (f.t) { an.arch.forEach(function (e) { io.print(e.p + (e.d ? '/' : '')); }); return 0; }
+      if (f.x) {
+        var base = outDir ? resolve(outDir) : resolve('.');
+        var bn = node(base);
+        if (!bn || bn.t !== 'd') { io.error('tar: ' + outDir + ': Cannot open: No such file or directory'); return 2; }
+        if (!allowed(bn, 2, io.sudo)) { io.error('tar: ' + (outDir || '.') + ': Cannot open: Permission denied'); return 2; }
+        an.arch.forEach(function (e) {
+          var parts = base.concat(e.p.split('/').filter(Boolean)), cur = rootNode, k;
+          for (k = 0; k < parts.length - 1; k++) {
+            if (!cur.kids[parts[k]]) cur.kids[parts[k]] = mkNode('d', { own: USER, grp: USER, mt: T_NEW });
+            cur = cur.kids[parts[k]];
+          }
+          var nm = parts[parts.length - 1];
+          if (e.d) { if (!cur.kids[nm]) cur.kids[nm] = mkNode('d', { own: USER, grp: USER, mt: T_NEW, mode: e.mode }); }
+          else cur.kids[nm] = mkNode('f', { own: USER, grp: USER, mt: T_NEW, data: e.data, mode: e.mode });
+          if (f.v) io.print(e.p + (e.d ? '/' : ''));
+        });
+        return 0;
+      }
+      io.error('tar: You must specify one of the -c, -t or -x options'); return 2;
+    };
+
+    /* ---------- scripts ---------- */
+    var depth = 0;
+    function runScript(path, arg, io, needExec) {
+      var n = node(resolve(path));
+      if (!n) { io.error('bash: ' + arg + ': No such file or directory'); return 127; }
+      if (n.t === 'd') { io.error('bash: ' + arg + ': Is a directory'); return 126; }
+      if (needExec ? !allowed(n, 1, io.sudo) : !allowed(n, 4, io.sudo)) { io.error('bash: ' + arg + ': Permission denied'); return 126; }
+      if (depth > 5) return 0;
+      depth++;
+      lines(n.data).forEach(function (l) {
+        if (!l.trim() || l.trim().charAt(0) === '#') return;
+        execLine(l, io);
+      });
+      depth--;
+      return 0;
+    }
+    CMDS.bash = function (a, io) { if (!a.length) return 0; return runScript(a[0], a[0], io, false); };
+    CMDS.sh = CMDS.bash;
+
+    /* ---------- parser ---------- */
+    function envVal(k) {
+      return { HOME: HOME, USER: USER, PWD: cwd, SHELL: '/bin/bash', HOSTNAME: HOST, '?': String(lastCode), PATH: '/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin' }[k] || '';
+    }
+    function tokenize(line) {
+      var toks = [], i = 0, c;
+      while (i < line.length) {
+        c = line.charAt(i);
+        if (c === ' ' || c === '\t') { i++; continue; }
+        if (c === '#') break;
+        if (c === '|') { if (line.charAt(i + 1) === '|') { toks.push({ op: '||' }); i += 2; } else { toks.push({ op: '|' }); i++; } continue; }
+        if (c === '&') { if (line.charAt(i + 1) === '&') { toks.push({ op: '&&' }); i += 2; } else i++; continue; }
+        if (c === ';') { toks.push({ op: ';' }); i++; continue; }
+        if (c === '>') { if (line.charAt(i + 1) === '>') { toks.push({ op: '>>' }); i += 2; } else { toks.push({ op: '>' }); i++; } continue; }
+        if (c === '2' && line.charAt(i + 1) === '>') { toks.push({ op: '2>' }); i += 2; continue; }
+        var w = '', glob = false, quoted = false, startTilde = c === '~', j, m;
+        while (i < line.length && ' \t|&;><'.indexOf(line.charAt(i)) < 0) {
+          c = line.charAt(i);
+          if (c === "'") { j = line.indexOf("'", i + 1); if (j < 0) throw new Error('unexpected EOF while looking for matching `\'\''); w += line.slice(i + 1, j); i = j + 1; quoted = true; }
+          else if (c === '"') {
+            j = line.indexOf('"', i + 1); if (j < 0) throw new Error('unexpected EOF while looking for matching `"\'');
+            w += line.slice(i + 1, j).replace(/\$(\w+|\?)/g, function (_, k) { return envVal(k); }); i = j + 1; quoted = true;
+          }
+          else if (c === '\\') { w += line.charAt(i + 1); i += 2; quoted = true; }
+          else if (c === '$' && (m = line.slice(i).match(/^\$(\w+|\?)/))) { w += envVal(m[1]); i += m[0].length; }
+          else { if (c === '*' || c === '?') glob = true; w += c; i++; }
+        }
+        if (startTilde && !quoted && (w === '~' || w.indexOf('~/') === 0)) w = HOME + w.slice(1);
+        toks.push({ w: w, glob: glob });
+      }
+      return toks;
+    }
+    function expandGlob(w) {
+      var slash = w.lastIndexOf('/'), dir = slash >= 0 ? w.slice(0, slash + 1) : '', pat = w.slice(slash + 1);
+      var dn = node(resolve(dir || '.'));
+      if (!dn || dn.t !== 'd') return [w];
+      var re = globRe(pat);
+      var m = Object.keys(dn.kids).filter(function (k) { return re.test(k) && (k.charAt(0) !== '.' || pat.charAt(0) === '.'); }).sort();
+      return m.length ? m.map(function (k) { return dir + k; }) : [w];
+    }
+    function mkio(stdin, sudo) {
+      var o = [], e = [];
+      return {
+        stdin: stdin, sudo: sudo, code: 0, clear: false,
+        print: function (s) { o.push(s + '\n'); }, write: function (s) { o.push(s); }, error: function (s) { e.push(s + '\n'); },
+        outText: function () { return o.join(''); }, errText: function () { return e.join(''); }
+      };
+    }
+    function execCmd(words, io) {
+      var name = words[0], args = words.slice(1);
+      if (name === 'sudo') {
+        if (!args.length) { io.error('usage: sudo command'); return 1; }
+        io.sudo = true; return execCmd(args, io);
+      }
+      if (name.indexOf('/') > -1) return runScript(name, name, io, true);
+      if (args.indexOf('--help') > -1 && HELP[name]) { io.print(HELP[name]); return 0; }
+      var fn = CMDS[name];
+      if (!fn) { io.error(name + ': command not found'); return 127; }
+      var r = fn(args, io);
+      return typeof r === 'number' ? r : 0;
+    }
+    var pending; // chunks collector for current top-level run
+    function execLine(line, parentIo) {
+      var toks = tokenize(line), segs = [], cur = { cmds: [], sep: null }, cmd = { words: [], redirs: [] }, i, t;
+      for (i = 0; i < toks.length; i++) {
+        t = toks[i];
+        if (t.op === '|') { cur.cmds.push(cmd); cmd = { words: [], redirs: [] }; }
+        else if (t.op === '>' || t.op === '>>' || t.op === '2>') {
+          var nx = toks[++i]; if (!nx || nx.op) throw new Error("syntax error near unexpected token `newline'");
+          cmd.redirs.push({ op: t.op, target: nx.w });
+        }
+        else if (t.op === ';' || t.op === '&&' || t.op === '||') { cur.cmds.push(cmd); cur.sep = t.op; segs.push(cur); cur = { cmds: [], sep: null }; cmd = { words: [], redirs: [] }; }
+        else if (t.glob) cmd.words = cmd.words.concat(expandGlob(t.w));
+        else cmd.words.push(t.w);
+      }
+      cur.cmds.push(cmd); segs.push(cur);
+      var prevSep = null, sudoed = parentIo && parentIo.sudo;
+      segs.forEach(function (seg) {
+        if (prevSep === '&&' && lastCode !== 0) { prevSep = seg.sep; return; }
+        if (prevSep === '||' && lastCode === 0) { prevSep = seg.sep; return; }
+        var stdin = null;
+        seg.cmds.forEach(function (c, idx) {
+          if (!c.words.length) return;
+          var io = mkio(stdin, !!sudoed);
+          lastCode = execCmd(c.words, io);
+          var out = io.outText(), err = io.errText();
+          c.redirs.forEach(function (r) {
+            var wio = mkio(null, false);
+            if (r.op === '2>') { writeFile(r.target, err, false, wio); err = ''; }
+            else { writeFile(r.target, out, r.op === '>>', wio); out = ''; }
+            if (wio.errText()) err += wio.errText();
+          });
+          if (io.clear) pending.push({ k: 'clear' });
+          if (err) pending.push({ k: 'e', t: err });
+          if (idx < seg.cmds.length - 1) stdin = out; else if (out) pending.push({ k: 'o', t: out });
+        });
+        prevSep = seg.sep;
+      });
+    }
+
+    function run(line) {
+      var raw = line;
+      line = line.trim();
+      if (!line) return [];
+      hist.push(raw.trim());
+      pending = [];
+      try { execLine(line, null); }
+      catch (e) { pending.push({ k: 'e', t: 'bash: ' + e.message + '\n' }); lastCode = 2; }
+      var r = pending; pending = null; return r;
+    }
+
+    function prompt() {
+      var d = cwd === HOME ? '~' : cwd.indexOf(HOME + '/') === 0 ? '~' + cwd.slice(HOME.length) : cwd;
+      return { user: USER + '@' + HOST, path: d };
+    }
+
+    function complete(buf) {
+      var m = buf.match(/^(.*?)(\S*)$/), head = m[1], word = m[2], first = !/\S/.test(head), cands;
+      if (first && word.indexOf('/') < 0) cands = COMMANDS.filter(function (c) { return c.indexOf(word) === 0; });
+      else {
+        var slash = word.lastIndexOf('/'), dir = slash >= 0 ? word.slice(0, slash + 1) : '', part = word.slice(slash + 1);
+        var dn = node(resolve(dir || '.'));
+        cands = dn && dn.t === 'd' ? Object.keys(dn.kids).filter(function (k) { return k.indexOf(part) === 0 && (k.charAt(0) !== '.' || part.charAt(0) === '.'); }).sort().map(function (k) { return dir + k + (dn.kids[k].t === 'd' ? '/' : ''); }) : [];
+      }
+      if (!cands.length) return { buf: buf, options: [] };
+      var pre = cands[0];
+      cands.forEach(function (c) { while (c.indexOf(pre) !== 0) pre = pre.slice(0, -1); });
+      if (cands.length === 1) return { buf: head + cands[0] + (/\/$/.test(cands[0]) ? '' : ' '), options: [] };
+      return { buf: head + pre, options: cands };
+    }
+
+    var api = {
+      cwd: function () { return cwd; },
+      exists: function (p) { return !!node(resolve(p)); },
+      isDir: function (p) { var n = node(resolve(p)); return !!n && n.t === 'd'; },
+      isFile: function (p) { var n = node(resolve(p)); return !!n && n.t === 'f'; },
+      read: function (p) { var n = node(resolve(p)); return n && n.t === 'f' ? n.data : null; },
+      mode: function (p) { var n = node(resolve(p)); return n ? n.mode & 0o7777 : null; },
+      own: function (p) { var n = node(resolve(p)); return n ? n.own : null; },
+      grp: function (p) { var n = node(resolve(p)); return n ? n.grp : null; },
+      list: function (p) { var n = node(resolve(p)); return n && n.t === 'd' ? Object.keys(n.kids).sort() : []; },
+      tar: function (p) { var n = node(resolve(p)); return n && n.arch ? { gz: !!n.gz, entries: n.arch.map(function (e) { return e.p; }) } : null; },
+      ran: function (re) { return hist.some(function (h) { return re.test(h); }); }
+    };
+    return { run: run, prompt: prompt, complete: complete, api: api, history: hist };
+  }
+
+  var Shell = { createSession: createSession, commands: COMMANDS };
+  if (typeof module !== 'undefined' && module.exports) module.exports = Shell; else root.Shell = Shell;
+})(typeof window !== 'undefined' ? window : this);
+
+</script>
+<script>
+/* Linux Essentials Arcade: hub, progress, and the five game modes.
+ * Reads window.CONTENT (see content/*.js) and window.Shell (js/shell.js). */
+(function () {
+  'use strict';
+  var C = window.CONTENT, TOPICS = C.topics, view = document.getElementById('view');
+  var KEY = C.meta.storageKey;
+  var BANK = { mc: [], tf: [] }, bankError = false;
+  var cleanup = function () {};
+
+  /* ---------- state ---------- */
+  function blank() { return { xp: 0, hist: {}, missions: {}, best: {} }; }
+  function load() {
+    try { var s = JSON.parse(localStorage.getItem(KEY)); if (s && typeof s === 'object') return Object.assign(blank(), s); } catch (e) {}
+    return blank();
+  }
+  var S = load();
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+  function addXP(n) { S.xp += n; save(); renderTop(); }
+  function record(topic, ok) {
+    if (!topic) return;
+    var a = (S.hist[topic] || []).concat(ok ? 1 : 0); S.hist[topic] = a.slice(-30); save();
+  }
+  function readiness(t) {
+    var a = S.hist[t] || [];
+    if (a.length < 5) return null;
+    return Math.round(100 * a.reduce(function (s, v) { return s + v; }, 0) / a.length);
+  }
+  function setBest(k, v) { var isNew = v > (S.best[k] || 0); if (isNew) { S.best[k] = v; save(); } return isNew; }
+
+  var RANKS = [[0, 'Fresh install'], [150, 'Shell scout'], [400, 'Terminal tinkerer'], [800, 'Junior sysadmin'], [1500, 'Root candidate'], [2600, 'Kernel whisperer']];
+  function rankInfo() {
+    var i = 0; RANKS.forEach(function (r, k) { if (S.xp >= r[0]) i = k; });
+    var next = RANKS[i + 1];
+    return { name: RANKS[i][1], from: RANKS[i][0], to: next ? next[0] : null, nextName: next ? next[1] : null };
+  }
+
+  /* ---------- helpers ---------- */
+  function el(tag, props) {
+    var e = document.createElement(tag), kids = Array.prototype.slice.call(arguments, 2), k;
+    props = props || {};
+    for (k in props) {
+      if (k === 'class') e.className = props[k];
+      else if (k === 'html') e.innerHTML = props[k];
+      else if (k.slice(0, 2) === 'on') e.addEventListener(k.slice(2), props[k]);
+      else if (props[k] === true) e.setAttribute(k, '');
+      else if (props[k] !== false && props[k] != null) e.setAttribute(k, props[k]);
+    }
+    (function add(list) {
+      list.forEach(function (c) {
+        if (c == null || c === false) return;
+        if (Array.isArray(c)) add(c); else e.appendChild(c.nodeType ? c : document.createTextNode(c));
+      });
+    })(kids);
+    return e;
+  }
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function fmt(s) { return esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\n/g, '<br>'); }
+  function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function forTopic(arr, t) { return t ? arr.filter(function (x) { return x.t === t; }) : arr; }
+  function topicName(id) { var t = TOPICS.filter(function (x) { return x.id === id; })[0]; return t ? t.name : ''; }
+  function listen(target, type, fn) { target.addEventListener(type, fn); var old = cleanup; cleanup = function () { target.removeEventListener(type, fn); old(); }; }
+  function every(ms, fn) { var id = setInterval(fn, ms), old = cleanup; cleanup = function () { clearInterval(id); old(); }; }
+  function later(ms, fn) { var id = setTimeout(fn, ms), old = cleanup; cleanup = function () { clearTimeout(id); old(); }; }
+  function norm(s) { return String(s).trim().replace(/\s+/g, ' ').replace(/\/(?=\s|$)/g, function (m, off, str) { return off === 0 ? m : ''; }); }
+  function pct(a, b) { return b ? Math.round(100 * a / b) : 0; }
+  function go(h) { if (location.hash === '#' + h) route(); else location.hash = h; }
+
+  /* ---------- top bar ---------- */
+  function renderTop() {
+    var r = rankInfo(), box = document.getElementById('rank');
+    if (!box) return;
+    var span = r.to ? (S.xp - r.from) / (r.to - r.from) : 1;
+    box.innerHTML = '<span class="rank-name">' + esc(r.name) + '</span><span class="rank-xp">' + S.xp + ' XP' + (r.to ? ' / ' + r.to : '') + '</span>' +
+      '<span class="xpbar" role="img" aria-label="Progress to ' + esc(r.nextName || 'top rank') + '"><i style="width:' + Math.round(span * 100) + '%"></i></span>';
+  }
+
+  /* ---------- routing ---------- */
+  var ROUTES = { home: home, quest: questStart, lab: labList, match: matchStart, blitz: blitzStart, tree: treeStart };
+  function route() {
+    cleanup(); cleanup = function () {};
+    var r = (location.hash || '#home').slice(1);
+    (ROUTES[r] || home)();
+    window.scrollTo(0, 0);
+    document.title = (r === 'home' || !ROUTES[r] ? '' : GAMES[r].title + ' - ') + C.meta.title;
+    renderTop();
+  }
+  window.addEventListener('hashchange', route);
+
+  /* ---------- game catalogue ---------- */
+  var GAMES = {
+    lab: { cmd: 'lab(1)', title: 'Terminal Lab', blurb: 'A real-feeling shell. Finish missions by changing the filesystem, then the lab checks the result, not your exact keystrokes.', tag: function () { return C.missions.length + ' missions'; }, wide: true },
+    quest: { cmd: 'quest(1)', title: 'Quiz Quest', blurb: 'Ten questions, three lives, streak bonuses. Single answer, select-all and type-it questions like the real exam.', tag: function () { return (BANK.mc.length + C.typed.length) + ' questions'; } },
+    blitz: { cmd: 'blitz(1)', title: 'True/False Blitz', blurb: 'Sixty seconds on the clock. Right answers build a streak, wrong ones cost five seconds.', tag: function () { return (BANK.tf.length + C.tf.length) + ' statements'; } },
+    match: { cmd: 'match(1)', title: 'Match Rush', blurb: 'Pair each command or term with what it does. Three rounds against the clock.', tag: function () { return C.pairs.length + ' pairs'; } },
+    tree: { cmd: 'tree(1)', title: 'Tree Hunt', blurb: 'Which directory holds it? Fifteen seconds a question to learn the filesystem layout.', tag: function () { return C.tree.length + ' places'; } }
+  };
+
+  /* ---------- hub ---------- */
+  function home() {
+    var rows = TOPICS.map(function (t) {
+      var r = readiness(t.id);
+      return el('div', { class: 'ready-row' },
+        el('div', { class: 'ready-name' }, el('b', null, t.name), el('span', null, t.long)),
+        el('div', { class: 'meter', role: 'img', 'aria-label': t.name + ' readiness ' + (r == null ? 'not enough data' : r + ' percent') }, el('i', { class: r == null ? '' : r >= 80 ? 'ok' : r >= 60 ? 'mid' : 'low', style: 'width:' + (r == null ? 0 : r) + '%' })),
+        el('div', { class: 'ready-val' }, r == null ? 'no data' : r + '%'));
+    });
+    var cards = ['lab', 'quest', 'blitz', 'match', 'tree'].map(function (id) {
+      var g = GAMES[id];
+      return el('a', { class: 'card' + (g.wide ? ' wide' : ''), href: '#' + id },
+        el('span', { class: 'cmd' }, g.cmd),
+        el('h3', null, g.title),
+        el('p', null, g.blurb),
+        el('span', { class: 'card-foot' }, el('span', { class: 'tag' }, g.tag()), el('span', { class: 'go' }, 'Play')));
+    });
+    view.replaceChildren(
+      el('section', { class: 'hero' },
+        el('p', { class: 'manhead', 'aria-hidden': 'true' }, el('span', null, 'ARCADE(7)'), el('span', null, C.meta.exam), el('span', null, 'ARCADE(7)')),
+        el('h1', null, 'Drill the exam five different ways'),
+        el('p', { class: 'lede' }, 'Pick whichever game suits your mood. Every answer feeds the readiness bars, so you can see which of the five exam topics still needs work.')),
+      el('section', { class: 'panel' },
+        el('h2', null, 'Readiness by topic'),
+        el('div', { class: 'ready' }, rows),
+        el('p', { class: 'note' }, 'Based on your last 30 answers per topic. A bar appears after five answers. Aim for 80% or more in every topic.')),
+      el('section', { class: 'cards', 'aria-label': 'Games' }, cards),
+      el('footer', { class: 'foot' },
+        el('span', null, 'Progress is saved in this browser only.'),
+        resetButton()));
+  }
+  function resetButton() {
+    var armed = false, b = el('button', { class: 'ghost', type: 'button' }, 'Reset progress');
+    b.addEventListener('click', function () {
+      if (!armed) { armed = true; b.textContent = 'Click again to erase everything'; b.classList.add('danger'); setTimeout(function () { armed = false; b.textContent = 'Reset progress'; b.classList.remove('danger'); }, 3500); return; }
+      S = blank(); save(); route();
+    });
+    return b;
+  }
+
+  /* ---------- shared start screen ---------- */
+  function startScreen(id, o) {
+    var g = GAMES[id], topic = 0;
+    var chips = [{ id: 0, name: 'All topics' }].concat(TOPICS).map(function (t) {
+      var b = el('button', { class: 'chip' + (t.id === 0 ? ' on' : ''), type: 'button', 'aria-pressed': t.id === 0 ? 'true' : 'false' }, t.name);
+      b.addEventListener('click', function () {
+        topic = t.id;
+        chips.forEach(function (c) { c.classList.remove('on'); c.setAttribute('aria-pressed', 'false'); });
+        b.classList.add('on'); b.setAttribute('aria-pressed', 'true'); upd();
+      });
+      return b;
+    });
+    var info = el('p', { class: 'note' });
+    function upd() { var n = o.count(topic); info.textContent = n + ' ' + o.unit + ' in this selection' + (S.best[id] ? '. Your best: ' + S.best[id] + '.' : '.'); startBtn.disabled = n < o.min; }
+    var startBtn = el('button', { class: 'btn', type: 'button', onclick: function () { o.begin(topic); } }, 'Start');
+    view.replaceChildren(
+      el('a', { class: 'back', href: '#home' }, '\u2190 All games'),
+      el('section', { class: 'panel start' },
+        el('span', { class: 'cmd' }, g.cmd),
+        el('h1', null, g.title),
+        el('p', { class: 'lede' }, g.blurb),
+        el('ul', { class: 'rules' }, o.rules.map(function (r) { return el('li', null, r); })),
+        el('h2', { class: 'small' }, 'Topic'),
+        el('div', { class: 'chips', role: 'group', 'aria-label': 'Topic filter' }, chips),
+        info,
+        startBtn));
+    upd();
+    startBtn.focus();
+  }
+
+  /* ---------- multiple-choice engine (Quest and Tree Hunt) ---------- */
+  function buildItem(x, kind) {
+    if (kind === 'typed') return { kind: 'typed', t: x.t, q: x.q, ok: x.ok, why: x.why };
+    var order = x.o.map(function (_, i) { return i; });
+    if (!x.fx) order = shuffle(order);
+    return { kind: x.a.length > 1 ? 'multi' : 'single', t: x.t, q: x.q, opts: order.map(function (i) { return x.o[i]; }), right: order.map(function (i) { return x.a.indexOf(i) > -1; }), why: x.why };
+  }
+  function runChoice(cfg) {
+    var N = cfg.items.length, st = { i: 0, lives: cfg.lives, streak: 0, best: 0, ok: 0, xp: 0, missed: [] };
+    var locked = false, tickT = 0, t0 = 0, qOff = [];
+    function offQ() { qOff.forEach(function (f) { f(); }); qOff = []; clearInterval(tickT); }
+    function qlisten(t, type, fn) { t.addEventListener(type, fn); qOff.push(function () { t.removeEventListener(type, fn); }); }
+    var prevCleanup = cleanup; cleanup = function () { offQ(); prevCleanup(); };
+
+    function hud() {
+      var h = el('div', { class: 'hud' }, el('span', { class: 'pill' }, 'Question ' + (st.i + 1) + ' of ' + N));
+      if (cfg.lives) { var hearts = el('span', { class: 'hearts', 'aria-label': st.lives + ' lives left' }); for (var k = 0; k < cfg.lives; k++) hearts.appendChild(el('i', { class: k < st.lives ? 'on' : '' })); h.appendChild(hearts); }
+      h.appendChild(el('span', { class: 'pill streak' + (st.streak >= 3 ? ' hot' : '') }, 'Streak ' + st.streak));
+      h.appendChild(el('span', { class: 'pill' }, '+' + st.xp + ' XP'));
+      return h;
+    }
+
+    function ask() {
+      offQ(); locked = false;
+      var it = cfg.items[st.i], chosen = [], answerBtn = null, input = null, fb = el('div', { class: 'fb', hidden: true, role: 'status' }), timerBar = null;
+      var optsBox = el('div', { class: 'opts' + (cfg.mono ? ' mono' : '') });
+      var wrap = el('section', { class: 'panel qpanel' }, hud());
+      if (cfg.perQ) { timerBar = el('div', { class: 'timer' }, el('i')); wrap.appendChild(timerBar); }
+      wrap.appendChild(el('h2', { class: 'q', html: fmt(it.q) }));
+      var hint = it.kind === 'multi' ? 'Select all that apply (' + it.right.filter(Boolean).length + ' correct).' : it.kind === 'typed' ? 'Type your answer exactly, then press Enter.' : '';
+      if (hint) wrap.appendChild(el('p', { class: 'note' }, hint));
+
+      function finish(correct, userText) {
+        if (locked) return; locked = true; clearInterval(tickT);
+        if (correct) { st.ok++; st.streak++; st.best = Math.max(st.best, st.streak); }
+        else { st.streak = 0; if (cfg.lives) st.lives--; st.missed.push({ it: it, user: userText }); }
+        record(it.t, correct);
+        var gain = correct ? cfg.xp(st, t0 ? Math.max(0, cfg.perQ - (Date.now() - t0) / 1000) : 0) : 0;
+        st.xp += gain; if (gain) addXP(gain);
+        var right = it.kind === 'typed' ? it.ok[0] : it.opts.filter(function (_, i) { return it.right[i]; }).join('  +  ').replace(/`/g, '');
+        fb.hidden = false; fb.className = 'fb ' + (correct ? 'good' : 'bad');
+        fb.innerHTML = '<b>' + (correct ? 'Correct' + (gain ? ' +' + gain + ' XP' : '') : (userText === '' || userText == null ? 'Time is up' : 'Not quite')) + '</b>' +
+          (correct ? '' : '<span class="ans">Answer: ' + (it.kind === 'typed' || cfg.mono ? '<code>' + esc(right) + '</code>' : esc(right)) + '</span>') +
+          (it.why ? '<span class="why">' + fmt(it.why) + '</span>' : '');
+        var dead = cfg.lives && st.lives <= 0, last = st.i === N - 1;
+        var nb = el('button', { class: 'btn', type: 'button', onclick: next }, dead || last ? 'See results' : 'Next question');
+        fb.appendChild(nb); nb.focus();
+        function next() { if (dead || last) return done(dead); st.i++; ask(); }
+        var armedAt = e0stamp(); qlisten(document, 'keydown', function h(e) { if (e.key === 'Enter' && e.target.tagName !== 'BUTTON' && e.target.tagName !== 'INPUT' && e.timeStamp > armedAt) { e.preventDefault(); next(); } });
+        Array.prototype.forEach.call(optsBox.children, function (b) { b.disabled = true; });
+        if (answerBtn) answerBtn.disabled = true;
+        if (input) input.disabled = true;
+        // refresh HUD numbers
+        wrap.replaceChild(hud(), wrap.firstChild);
+      }
+
+      if (it.kind === 'typed') {
+        input = el('input', { class: 'typed', type: 'text', id: 'typed-answer', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', 'aria-label': 'Your answer' });
+        answerBtn = el('button', { class: 'btn', type: 'button' }, 'Check');
+        var submit = function () { var v = norm(input.value); if (!v) return; finish(it.ok.some(function (o) { return norm(o) === v; }), v); };
+        answerBtn.addEventListener('click', submit);
+        input.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); submit(); } });
+        wrap.appendChild(el('div', { class: 'typed-row' }, input, answerBtn));
+        setTimeout(function () { input.focus(); }, 0);
+      } else {
+        it.opts.forEach(function (text, i) {
+          var b = el('button', { class: 'opt', type: 'button', 'aria-pressed': it.kind === 'multi' ? 'false' : null },
+            el('kbd', null, String(i + 1)), el('span', { html: cfg.mono ? '<code>' + esc(text) + '</code>' : fmt(text) }));
+          b.addEventListener('click', function () { pick(i); });
+          optsBox.appendChild(b);
+        });
+        wrap.appendChild(optsBox);
+        if (it.kind === 'multi') {
+          answerBtn = el('button', { class: 'btn', type: 'button', disabled: true, onclick: function () { grade(); } }, 'Check answer');
+          wrap.appendChild(answerBtn);
+        }
+        qlisten(document, 'keydown', function (e) {
+          if (locked || e.target.tagName === 'INPUT') return;
+          var n = parseInt(e.key, 10);
+          if (n >= 1 && n <= it.opts.length) { e.preventDefault(); pick(n - 1); }
+          else if (e.key === 'Enter' && it.kind === 'multi' && chosen.length) { e.preventDefault(); grade(); }
+        });
+      }
+      function pick(i) {
+        if (locked) return;
+        if (it.kind === 'single') { mark([i]); finish(it.right[i], it.opts[i]); return; }
+        var at = chosen.indexOf(i); if (at > -1) chosen.splice(at, 1); else chosen.push(i);
+        Array.prototype.forEach.call(optsBox.children, function (b, k) { var on = chosen.indexOf(k) > -1; b.classList.toggle('sel', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+        answerBtn.disabled = !chosen.length;
+      }
+      function mark(sel) {
+        Array.prototype.forEach.call(optsBox.children, function (b, k) {
+          if (it.right[k]) b.classList.add('right'); else if (sel.indexOf(k) > -1) b.classList.add('wrong');
+        });
+      }
+      function grade() {
+        if (!chosen.length) return;
+        mark(chosen);
+        var ok = it.right.every(function (r, k) { return r === (chosen.indexOf(k) > -1); });
+        finish(ok, chosen.map(function (k) { return it.opts[k]; }).join(' + '));
+      }
+      if (cfg.perQ) {
+        t0 = Date.now();
+        tickT = setInterval(function () {
+          var left = cfg.perQ - (Date.now() - t0) / 1000;
+          timerBar.firstChild.style.width = Math.max(0, left / cfg.perQ * 100) + '%';
+          timerBar.classList.toggle('low', left < 5);
+          if (left <= 0) { mark([]); finish(false, ''); }
+        }, 100);
+      }
+      view.replaceChildren(wrap, fb);
+    }
+
+    function done(dead) {
+      offQ();
+      var perfect = st.ok === N, bonus = perfect ? 20 : 0;
+      if (bonus) addXP(bonus);
+      var score = st.ok * 10 + st.best * 2;
+      var isBest = setBest(cfg.key, score);
+      var missed = st.missed.map(function (m) {
+        var right = m.it.kind === 'typed' ? m.it.ok[0] : m.it.opts.filter(function (_, i) { return m.it.right[i]; }).join('  +  ').replace(/`/g, '');
+        return el('li', null, el('div', { class: 'mq', html: fmt(m.it.q) }), el('div', { class: 'ma' }, 'Answer: ', el('code', null, right)), m.it.why ? el('div', { class: 'mw', html: fmt(m.it.why) }) : null);
+      });
+      view.replaceChildren(el('section', { class: 'panel result' },
+        el('span', { class: 'cmd' }, dead ? 'out of lives' : perfect ? 'perfect run' : 'run complete'),
+        el('h1', null, st.ok + ' of ' + N + ' correct'),
+        el('div', { class: 'stats' },
+          stat('XP earned', '+' + (st.xp + bonus)), stat('Best streak', st.best), stat('Score', score + (isBest ? ' (new best)' : ''))),
+        bonus ? el('p', { class: 'note' }, 'Perfect run bonus: +20 XP.') : null,
+        missed.length ? el('div', null, el('h2', { class: 'small' }, 'Review what you missed'), el('ol', { class: 'review' }, missed)) : null,
+        el('div', { class: 'actions' }, el('button', { class: 'btn', type: 'button', onclick: route }, 'Play again'), el('a', { class: 'btn alt', href: '#home' }, 'All games'))));
+      window.scrollTo(0, 0);
+    }
+    ask();
+  }
+  function e0stamp() { return (window.performance && performance.now) ? performance.now() + 50 : 0; }
+  function stat(k, v) { return el('div', { class: 'stat' }, el('b', null, String(v)), el('span', null, k)); }
+
+  /* ---------- Quiz Quest ---------- */
+  function questStart() {
+    startScreen('quest', {
+      unit: 'questions', min: 4,
+      rules: ['Ten questions drawn from your chosen topic.', 'Three lives. A wrong answer costs one.', 'Keys 1 to 4 pick an answer, Enter moves on.', 'A perfect run earns a 20 XP bonus.'],
+      count: function (t) { return forTopic(BANK.mc, t).length + forTopic(C.typed, t).length; },
+      begin: function (t) {
+        var typed = shuffle(forTopic(C.typed, t)).slice(0, 2), mc = shuffle(forTopic(BANK.mc, t));
+        var items = shuffle(mc.slice(0, 10 - typed.length).map(function (x) { return buildItem(x); }).concat(typed.map(function (x) { return buildItem(x, 'typed'); })));
+        runChoice({ key: 'quest', items: items, lives: 3, perQ: 0, xp: function (st) { return 10 + Math.min(st.streak, 5) * 2; } });
+      }
+    });
+  }
+
+  /* ---------- Tree Hunt ---------- */
+  function treeStart() {
+    startScreen('tree', {
+      unit: 'places', min: 4,
+      rules: ['Ten prompts. Pick the directory that holds the thing described.', 'Fifteen seconds each. Faster answers earn more XP.', 'Wrong or late answers break your streak.'],
+      count: function (t) { return forTopic(C.tree, t).length; },
+      begin: function (t) {
+        var items = shuffle(forTopic(C.tree, t)).slice(0, 10).map(function (x) {
+          return buildItem({ t: x.t, q: x.q, o: x.a, a: [0], why: x.why, fx: 0 });
+        });
+        runChoice({ key: 'tree', items: items, lives: 0, perQ: 15, mono: true, xp: function (st, left) { return 8 + Math.round(7 * left / 15); } });
+      }
+    });
+  }
+
+  /* ---------- True/False Blitz ---------- */
+  function blitzStart() {
+    startScreen('blitz', {
+      unit: 'statements', min: 8,
+      rules: ['Sixty seconds. Judge each statement true or false.', 'Press T or the left arrow for true, F or the right arrow for false.', 'A wrong answer costs five seconds and breaks your streak.'],
+      count: function (t) { return forTopic(BANK.tf, t).length + forTopic(C.tf, t).length; },
+      begin: function (t) {
+        var pool = shuffle(forTopic(BANK.tf, t).concat(forTopic(C.tf, t))), i = 0, left = 60, ok = 0, bad = 0, streak = 0, best = 0, missed = [], over = false, last = null;
+        var qBox = el('h2', { class: 'q big' }), clock = el('span', { class: 'pill clock' }), info = el('span', { class: 'pill' }), strk = el('span', { class: 'pill streak' }),
+          flash = el('div', { class: 'flash', role: 'status' }), bar = el('div', { class: 'timer' }, el('i'));
+        var bT = el('button', { class: 'bigbtn tr', type: 'button', onclick: function () { answer(true); } }, el('kbd', null, 'T'), 'True');
+        var bF = el('button', { class: 'bigbtn fl', type: 'button', onclick: function () { answer(false); } }, el('kbd', null, 'F'), 'False');
+        view.replaceChildren(el('section', { class: 'panel qpanel' }, el('div', { class: 'hud' }, clock, info, strk), bar, qBox, el('div', { class: 'tfrow' }, bT, bF), flash));
+        function show() { var it = pool[i % pool.length]; qBox.innerHTML = fmt(it.q); }
+        function hudu() {
+          clock.textContent = Math.max(0, left).toFixed(1) + 's'; info.textContent = ok + ' correct'; strk.textContent = 'Streak ' + streak; strk.classList.toggle('hot', streak >= 3);
+          bar.firstChild.style.width = Math.max(0, left) / 60 * 100 + '%'; bar.classList.toggle('low', left < 10);
+        }
+        function answer(v) {
+          if (over) return;
+          var it = pool[i % pool.length], good = it.a === v;
+          record(it.t, good);
+          if (good) { ok++; streak++; best = Math.max(best, streak); flash.className = 'flash good'; flash.textContent = 'Correct'; }
+          else { bad++; streak = 0; left -= 5; missed.push(it); flash.className = 'flash bad'; flash.innerHTML = 'Wrong. It is <b>' + (it.a ? 'true' : 'false') + '</b>.' + (it.why ? ' ' + esc(it.why) : ''); }
+          i++; show(); hudu();
+        }
+        listen(document, 'keydown', function (e) {
+          var k = e.key.toLowerCase();
+          if (k === 't' || k === 'arrowleft') { e.preventDefault(); answer(true); }
+          else if (k === 'f' || k === 'arrowright') { e.preventDefault(); answer(false); }
+        });
+        var t0 = Date.now(), base = 60;
+        every(100, function () {
+          left = left - 0.1; hudu();
+          if (left <= 0 && !over) end();
+        });
+        show(); hudu();
+        function end() {
+          over = true; cleanup(); cleanup = function () {};
+          var xp = ok * 4 + best, isBest = setBest('blitz', ok);
+          addXP(xp);
+          var seen = {}, list = missed.filter(function (m) { if (seen[m.q]) return false; seen[m.q] = 1; return true; }).map(function (m) {
+            return el('li', null, el('div', { class: 'mq', html: fmt(m.q) }), el('div', { class: 'ma' }, 'Answer: ', el('code', null, m.a ? 'True' : 'False')), m.why ? el('div', { class: 'mw', html: fmt(m.why) }) : null);
+          });
+          view.replaceChildren(el('section', { class: 'panel result' },
+            el('span', { class: 'cmd' }, 'time'), el('h1', null, ok + ' correct' + (isBest ? ' (new best)' : '')),
+            el('div', { class: 'stats' }, stat('XP earned', '+' + xp), stat('Best streak', best), stat('Accuracy', pct(ok, ok + bad) + '%')),
+            list.length ? el('div', null, el('h2', { class: 'small' }, 'Review what you missed'), el('ol', { class: 'review' }, list)) : null,
+            el('div', { class: 'actions' }, el('button', { class: 'btn', type: 'button', onclick: route }, 'Play again'), el('a', { class: 'btn alt', href: '#home' }, 'All games'))));
+          window.scrollTo(0, 0);
+        }
+      }
+    });
+  }
+
+  /* ---------- Match Rush ---------- */
+  function matchStart() {
+    startScreen('match', {
+      unit: 'pairs', min: 6,
+      rules: ['Six terms and six meanings per round, three rounds.', 'Click a term, then the meaning that fits it.', 'Each wrong pairing adds a two-second penalty.'],
+      count: function (t) { return forTopic(C.pairs, t).length; },
+      begin: function (t) {
+        var pool = shuffle(forTopic(C.pairs, t)), round = 0, totalXp = 0, mistakesAll = 0, bestRound = 0;
+        function nextRound() {
+          var pairs = pool.slice(round * 6, round * 6 + 6);
+          if (pairs.length < 6) pairs = shuffle(forTopic(C.pairs, t)).slice(0, 6);
+          var left = null, matched = 0, miss = 0, firstTry = {}, t0 = Date.now(), over = false;
+          var timeEl = el('span', { class: 'pill clock' }), missEl = el('span', { class: 'pill' }, '0 misses');
+          var lc = el('div', { class: 'mcol' }), rc = el('div', { class: 'mcol' });
+          var rights = shuffle(pairs);
+          pairs.forEach(function (p, i) { lc.appendChild(mk(p, 'l', true)); });
+          rights.forEach(function (p) { rc.appendChild(mk(p, 'r', false)); });
+          function mk(p, side, mono) {
+            var b = el('button', { class: 'mitem' + (mono ? ' mono' : ''), type: 'button', 'data-side': side, 'data-l': p.l }, p.l.length && side === 'l' ? p.l : p.r);
+            b.addEventListener('click', function () { click(b, p, side); });
+            return b;
+          }
+          function click(b, p, side) {
+            if (over || b.classList.contains('done')) return;
+            if (side === 'l') {
+              if (left) left.classList.remove('sel'); left = b; b.classList.add('sel'); return;
+            }
+            if (!left) { missEl.textContent = 'Pick a term first'; return; }
+            var term = left.getAttribute('data-l');
+            if (term === p.l) {
+              left.classList.remove('sel'); left.classList.add('done'); b.classList.add('done');
+              if (!(term in firstTry)) { firstTry[term] = true; record(p.t, true); }
+              left = null; matched++; missEl.textContent = miss + ' misses';
+              if (matched === pairs.length) finishRound();
+            } else {
+              miss++; mistakesAll++; if (!(term in firstTry)) { firstTry[term] = false; record(pairs.filter(function (q) { return q.l === term; })[0].t, false); }
+              b.classList.add('shake'); setTimeout(function () { b.classList.remove('shake'); }, 400);
+              missEl.textContent = miss + ' misses';
+            }
+          }
+          function secs() { return (Date.now() - t0) / 1000 + miss * 2; }
+          function finishRound() {
+            over = true; clearInterval(tm);
+            var s = secs(), xp = Math.max(10, Math.round(60 - s) + 10); totalXp += xp; addXP(xp);
+            round++;
+            var more = round < 3;
+            view.replaceChildren(el('section', { class: 'panel result' },
+              el('span', { class: 'cmd' }, 'round ' + round + ' of 3'), el('h1', null, 'Cleared in ' + s.toFixed(1) + 's'),
+              el('div', { class: 'stats' }, stat('XP earned', '+' + xp), stat('Misses', miss), stat('Total this run', '+' + totalXp)),
+              el('div', { class: 'actions' },
+                more ? el('button', { class: 'btn', type: 'button', onclick: nextRound }, 'Next round') : el('button', { class: 'btn', type: 'button', onclick: route }, 'Play again'),
+                el('a', { class: 'btn alt', href: '#home' }, 'All games'))));
+            if (!more) { setBest('match', Math.max(0, 300 - mistakesAll * 10 - Math.round(s))); }
+          }
+          var tm = setInterval(function () { timeEl.textContent = secs().toFixed(1) + 's'; }, 100);
+          var old = cleanup; cleanup = function () { clearInterval(tm); old(); };
+          view.replaceChildren(el('section', { class: 'panel' },
+            el('div', { class: 'hud' }, el('span', { class: 'pill' }, 'Round ' + (round + 1) + ' of 3'), timeEl, missEl),
+            el('div', { class: 'mgrid' }, lc, rc)));
+          timeEl.textContent = '0.0s';
+        }
+        nextRound();
+      }
+    });
+  }
+
+  /* ---------- Terminal Lab ---------- */
+  function labList() {
+    var done = Object.keys(S.missions).filter(function (k) { return S.missions[k].done; }).length;
+    var grid = C.missions.map(function (m, idx) {
+      var d = S.missions[m.id] && S.missions[m.id].done;
+      return el('button', { class: 'mission' + (d ? ' done' : ''), type: 'button', onclick: function () { labMission(idx); } },
+        el('span', { class: 'mno' }, String(idx + 1).padStart(2, '0')),
+        el('span', { class: 'mbody' }, el('b', null, m.title), el('span', null, topicName(m.t) + ' \u00b7 objective ' + m.obj)),
+        el('span', { class: 'mstate' }, d ? 'Cleared' : 'Open'));
+    });
+    view.replaceChildren(
+      el('a', { class: 'back', href: '#home' }, '\u2190 All games'),
+      el('section', { class: 'panel start' },
+        el('span', { class: 'cmd' }, GAMES.lab.cmd),
+        el('h1', null, GAMES.lab.title),
+        el('p', { class: 'lede' }, GAMES.lab.blurb),
+        el('ul', { class: 'rules' }, [
+          'Each mission gives you a small filesystem and a goal. Any command that reaches the goal counts.',
+          'Tab completes names, Up recalls history, type help to list commands.',
+          'A mission pays 100 XP. Every hint you open costs 25 XP, down to a minimum of 25.']),
+        el('p', { class: 'note' }, done + ' of ' + C.missions.length + ' missions cleared.')),
+      el('div', { class: 'missions' }, grid));
+  }
+
+  function labMission(idx) {
+    cleanup(); cleanup = function () {};
+    var m = C.missions[idx], sess = Shell.createSession(m.spec, { cwd: m.cwd }), hintsUsed = 0, solved = false, hi = -1, histBuf = '';
+    var out = el('div', { class: 'tout', role: 'log', 'aria-live': 'polite' });
+    var promptEl = el('span', { class: 'prompt' }), input = el('input', { class: 'tin', type: 'text', id: 'tin', autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false', 'aria-label': 'Terminal input' });
+    var hintBox = el('ol', { class: 'hints' }), winBox = el('div', { class: 'win', hidden: true });
+    var hintBtn = el('button', { class: 'btn alt', type: 'button' }, 'Show a hint (-25 XP)');
+    function setPrompt() { var p = sess.prompt(); promptEl.innerHTML = '<span class="pu">' + esc(p.user) + '</span>:<span class="pp">' + esc(p.path) + '</span>$ '; }
+    function line(cls, text) { var d = el('div', { class: 'tl ' + cls }); d.textContent = text; out.appendChild(d); }
+    function scroll() { out.scrollTop = out.scrollHeight; }
+    line('sys', 'Welcome to linux-lab. Type help to list commands. Tab completes, Up recalls.');
+    setPrompt();
+    hintBtn.addEventListener('click', function () {
+      if (hintsUsed >= m.hints.length) return;
+      var h = m.hints[hintsUsed++];
+      hintBox.appendChild(el('li', null, el('span', { html: fmt(h) })));
+      if (hintsUsed >= m.hints.length) { hintBtn.disabled = true; hintBtn.textContent = 'No more hints'; }
+      else hintBtn.textContent = 'Show another hint (-25 XP)';
+      input.focus();
+    });
+    function submit() {
+      var cmd = input.value; input.value = ''; hi = -1;
+      var d = el('div', { class: 'tl cmdline' }); d.innerHTML = promptEl.innerHTML; d.appendChild(document.createTextNode(cmd)); out.appendChild(d);
+      var res = sess.run(cmd);
+      res.forEach(function (c) {
+        if (c.k === 'clear') { out.textContent = ''; return; }
+        var t = c.t.replace(/\n$/, ''); line(c.k === 'e' ? 'err' : 'o', t);
+      });
+      setPrompt(); scroll();
+      if (!solved) {
+        var ok = false; try { ok = !!m.check(sess.api); } catch (e) { ok = false; }
+        if (ok) win();
+      }
+    }
+    function win() {
+      solved = true;
+      var prev = S.missions[m.id], first = !(prev && prev.done), xp = first ? Math.max(25, 100 - 25 * hintsUsed) : 0;
+      S.missions[m.id] = { done: true, best: Math.max(xp, prev ? prev.best || 0 : 0) }; save();
+      record(m.t, hintsUsed === 0);
+      if (xp) addXP(xp);
+      var nextIdx = idx + 1 < C.missions.length ? idx + 1 : -1;
+      winBox.hidden = false;
+      winBox.innerHTML = '<b>Mission complete' + (xp ? ' +' + xp + ' XP' : '') + '</b><span>' + (first ? (hintsUsed ? 'You used ' + hintsUsed + ' hint' + (hintsUsed > 1 ? 's' : '') + '.' : 'No hints used.') : 'Already cleared before, so no new XP.') + '</span>';
+      var row = el('div', { class: 'actions' });
+      if (nextIdx > -1) row.appendChild(el('button', { class: 'btn', type: 'button', onclick: function () { labMission(nextIdx); } }, 'Next mission'));
+      winBox.appendChild(row);
+      line('winline', 'Goal reached. You can keep exploring or move on.');
+      scroll();
+    }
+    input.addEventListener('keydown', function (e) {
+      var h = sess.history;
+      if (e.key === 'Enter') { e.preventDefault(); submit(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); if (hi === -1) { histBuf = input.value; hi = h.length; } if (hi > 0) { hi--; input.value = h[hi]; } }
+      else if (e.key === 'ArrowDown') { e.preventDefault(); if (hi === -1) return; hi++; if (hi >= h.length) { hi = -1; input.value = histBuf; } else input.value = h[hi]; }
+      else if (e.key === 'Tab') {
+        e.preventDefault(); var r = sess.complete(input.value); input.value = r.buf;
+        if (r.options.length) { var d = el('div', { class: 'tl cmdline' }); d.innerHTML = promptEl.innerHTML; d.appendChild(document.createTextNode(input.value)); out.appendChild(d); line('o', r.options.join('  ')); scroll(); }
+      }
+      else if (e.key === 'l' && e.ctrlKey) { e.preventDefault(); out.textContent = ''; }
+    });
+    var term = el('div', { class: 'terminal', onclick: function () { if (!window.getSelection().toString()) input.focus(); } },
+      el('div', { class: 'tbar' }, el('span', { class: 'dots', 'aria-hidden': 'true' }, el('i'), el('i'), el('i')), el('span', null, 'tux@linux-lab: bash')),
+      out, el('label', { class: 'tinrow', for: 'tin' }, promptEl, input));
+    var side = el('aside', { class: 'brief panel' },
+      el('span', { class: 'cmd' }, 'mission ' + String(idx + 1).padStart(2, '0')),
+      el('h1', null, m.title),
+      el('p', { class: 'tags' }, el('span', { class: 'tag' }, topicName(m.t)), el('span', { class: 'tag' }, 'Objective ' + m.obj)),
+      el('p', { class: 'goal', html: fmt(m.brief) }),
+      hintBtn, hintBox, winBox,
+      el('div', { class: 'actions' },
+        el('button', { class: 'ghost', type: 'button', onclick: function () { labMission(idx); } }, 'Reset mission'),
+        el('button', { class: 'ghost', type: 'button', onclick: labList }, 'All missions')));
+    view.replaceChildren(el('div', { class: 'lab' }, side, term));
+    input.focus();
+    window.scrollTo(0, 0);
+  }
+
+  /* ---------- boot ---------- */
+  function boot() {
+    renderTop();
+    var loader = C.bank ? Promise.resolve(C.bank) : fetch(C.meta.bankUrl).then(function (r) { if (!r.ok) throw new Error('bank'); return r.json(); });
+    loader
+      .then(function (b) { BANK = { mc: b.mc || [], tf: b.tf || [] }; })
+      .catch(function () { bankError = true; })
+      .then(function () {
+        if (bankError) { var n = el('p', { class: 'banner' }, 'The question bank did not load, so Quiz Quest and True/False Blitz have fewer questions. Reload the page to try again.'); document.getElementById('app').insertBefore(n, view); }
+        route();
+      });
+  }
+  boot();
+})();
+
+</script>
+</body>
+</html>

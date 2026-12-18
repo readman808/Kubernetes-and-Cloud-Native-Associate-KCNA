@@ -12,7 +12,11 @@ Five study games for the LPI Linux Essentials 010-160 exam, in plain HTML, CSS a
 
 Progress (XP, rank, per-topic readiness, cleared missions) is stored in the browser's `localStorage` only.
 
-## Run it
+## Single-file version
+
+`linux-essentials-arcade.html` is the whole game in one file. Double-click it to play offline, or send it to anyone. Rebuild it after changing any source file with `python3 tools/build_single_file.py`.
+
+## Run the multi-file version
 
 Serve the folder over HTTP, because the question bank is loaded with `fetch`:
 

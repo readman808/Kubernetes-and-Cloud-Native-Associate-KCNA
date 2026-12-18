@@ -557,7 +557,8 @@
   /* ---------- boot ---------- */
   function boot() {
     renderTop();
-    fetch(C.meta.bankUrl).then(function (r) { if (!r.ok) throw new Error('bank'); return r.json(); })
+    var loader = C.bank ? Promise.resolve(C.bank) : fetch(C.meta.bankUrl).then(function (r) { if (!r.ok) throw new Error('bank'); return r.json(); });
+    loader
       .then(function (b) { BANK = { mc: b.mc || [], tf: b.tf || [] }; })
       .catch(function () { bankError = true; })
       .then(function () {
