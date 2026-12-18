@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Linux Essentials Arcade</title>
+<meta name="claude:search" content="A free arcade of five study games for the LPI Linux Essentials 010-160 exam: a simulated terminal with filesystem missions, a quiz with lives and streaks, a timed true/false blitz, a command matching game and a directory-location hunt. Tracks readiness for each of the five exam topics. Dark terminal-inspired look with an orange accent.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <a class="brand" href="#home" aria-label="Linux Essentials Arcade home">
+      <span class="brand-mark" aria-hidden="true">&gt;_</span>
+      <span class="brand-text">Linux Essentials <b>Arcade</b></span>
+    </a>
+    <div id="rank" class="rank" aria-live="polite"></div>
+  </header>
+  <main id="view" tabindex="-1"></main>
+</div>
+<script src="content/linux-essentials.js"></script>
+<script src="js/shell.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
